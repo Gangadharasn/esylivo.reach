@@ -1,12 +1,14 @@
 "use client";
 
-import { Briefcase, ChevronDown, Coins, GraduationCap, LayoutDashboard, LogOut, MailCheck, ScanText, Settings, UserRound } from "lucide-react";
+import { Briefcase, ChevronDown, Coins, Loader2, GraduationCap, LayoutDashboard, LogOut, MailCheck, ScanText, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
 
 import { logout } from "@/app/(auth)/actions";
 import { Avatar } from "@/components/badges";
+import { LinkIcon } from "@/components/link-icon";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -38,7 +40,7 @@ export function BottomNav({ newCount }: { newCount: number }) {
             >
               {active ? <span className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-gradient-to-r from-brand-600 to-fuchsia-600" /> : null}
               <span className={cn("relative rounded-full px-3 py-1", active && "bg-brand-50")}>
-                <Icon className="size-5" />
+                <LinkIcon icon={Icon} className="size-5" />
                 {href === "/jobs" && newCount ? (
                   <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-fuchsia-500 px-1 text-center text-[10px] font-semibold leading-4 text-white">
                     {newCount > 99 ? "99+" : newCount}
@@ -108,12 +110,22 @@ export function UserMenu({ name, email, plan }: { name: string; email: string; p
             <Settings className="size-4 text-slate-400" /> Settings
           </Link>
           <form action={logout}>
-            <button className="flex w-full items-center gap-3 border-t border-slate-100 px-4 py-3 text-sm text-red-600 hover:bg-red-50">
-              <LogOut className="size-4" /> Log out
-            </button>
+            <LogoutButton />
           </form>
         </div>
       ) : null}
     </div>
+  );
+}
+
+function LogoutButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      disabled={pending}
+      className="flex w-full items-center gap-3 border-t border-slate-100 px-4 py-3 text-sm text-red-600 hover:bg-red-50 disabled:opacity-70"
+    >
+      {pending ? <Loader2 className="size-4 animate-spin" /> : <LogOut className="size-4" />} {pending ? "Logging out…" : "Log out"}
+    </button>
   );
 }

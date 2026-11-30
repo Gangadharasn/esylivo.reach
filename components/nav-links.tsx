@@ -4,6 +4,7 @@ import { Briefcase, GraduationCap, LayoutDashboard, MailCheck, ScanText, UserRou
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { LinkIcon } from "@/components/link-icon";
 import { cn } from "@/lib/utils";
 
 const GROUPS = [
@@ -46,10 +47,10 @@ export function NavLinks({ newCount }: { newCount: number }) {
                   )}
                 >
                   {active ? <span className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand-600" /> : null}
-                  <Icon className={cn("size-[18px] shrink-0", active ? "text-brand-600" : "text-slate-400 group-hover:text-slate-600")} />
+                  <LinkIcon icon={Icon} className={cn("size-[18px] shrink-0", active ? "text-brand-600" : "text-slate-400 group-hover:text-slate-600")} />
                   <span className="flex-1">{label}</span>
                   {href === "/jobs" && newCount ? (
-                    <span className="rounded-full bg-gradient-to-r from-brand-600 to-fuchsia-600 px-2 py-0.5 text-[11px] font-semibold leading-none text-white">
+                    <span title={`${newCount} jobs to apply to`} className="rounded-full bg-gradient-to-r from-brand-600 to-fuchsia-600 px-2 py-0.5 text-[11px] font-semibold leading-none text-white">
                       {newCount > 99 ? "99+" : newCount}
                     </span>
                   ) : null}

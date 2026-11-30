@@ -19,7 +19,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = await requireUser();
   // Logged-in visits keep results fresh: search in the background when the last one is old.
   if (autoSearchDue(user) && (await claimSearch(user.id))) after(() => runSearch(user.id));
-  const newCount = await prisma.jobPost.count({ where: { userId: user.id, status: "NEW", emails: { not: "" } } });
+  // Same jobs as the "To apply" tab on /jobs, so the badge matches the list.
+  const newCount = await prisma.jobPost.count({ where: { userId: user.id, status: { in: ["NEW", "FAILED"] } } });
   const credits = formatCredits(user.creditMicros);
   const lowCredit = !affordableResults(user);
   const isPro = user.plan === "PRO";
