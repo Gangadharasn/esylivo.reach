@@ -44,6 +44,17 @@ export function RegisterForm({ referral, google }: { referral: string; google: s
       <SubmitButton className="w-full" pendingText="Creating account…">
         Create account
       </SubmitButton>
+      <p className="text-center text-xs text-slate-400">
+        By continuing you agree to our{" "}
+        <Link href="/terms" className="underline hover:text-slate-600">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" className="underline hover:text-slate-600">
+          Privacy Policy
+        </Link>
+        .
+      </p>
       <p className="text-center text-sm text-slate-500">
         Already have an account?{" "}
         <Link href="/login" className="font-medium text-brand-600 hover:underline">

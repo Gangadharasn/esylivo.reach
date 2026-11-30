@@ -206,6 +206,8 @@ export const footer = {
     { label: "Log in", href: "/login" },
     { label: "Start free", href: "/register" },
     { label: "Try the demo", href: "/login" },
+    { label: "Privacy", href: "/privacy" },
+    { label: "Terms", href: "/terms" },
   ],
   legal: "Not affiliated with LinkedIn, Naukri, Indeed or Foundit.",
 };
