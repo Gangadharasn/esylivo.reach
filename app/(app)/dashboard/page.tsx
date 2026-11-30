@@ -37,7 +37,7 @@ export default async function Dashboard() {
   const setup = [
     { done: gaps.length === 0, label: "Complete your profile", href: "/profile" },
     { done: searchKeywords(user).length > 0, label: "Choose job keywords", href: "/jobs" },
-    { done: smtpReady(user), label: "Connect your email", href: "/settings" },
+    { done: smtpReady(user), label: "Connect Gmail", href: "/settings" },
     { done: user.autoSend, label: "Turn on auto-apply", href: "/settings#autopilot" },
   ];
   const setupDone = setup.every((s) => s.done);
@@ -97,7 +97,7 @@ export default async function Dashboard() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold tracking-tight text-slate-900">Finish setting up</h2>
-              <p className="text-sm text-slate-500">Four quick steps and Esylivo Reach runs on its own.</p>
+              <p className="text-sm text-slate-500">Four quick steps and Esylivo JobHunt runs on its own.</p>
             </div>
             <span className="text-sm font-semibold text-brand-700">
               {doneCount} of {setup.length} done

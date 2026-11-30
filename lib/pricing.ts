@@ -37,9 +37,13 @@ export function apifyCost(pricing: SourcePricing, results: number) {
   return pricing.perRun + pricing.perResult * results;
 }
 
-/** Most a search could cost the user: every site returns its maximum number of results. */
+/**
+ * Most a search could cost the user: every site returns its maximum number of results.
+ * Each keyword is its own actor run (so results can be cached and shared per keyword),
+ * hence one run fee per keyword per site.
+ */
 export function maxSearchCostMicros(pricings: SourcePricing[], keywords: number, perKeyword: number) {
-  return creditCostMicros(pricings.reduce((sum, p) => sum + apifyCost(p, keywords * perKeyword), 0));
+  return creditCostMicros(pricings.reduce((sum, p) => sum + p.perRun * keywords + p.perResult * keywords * perKeyword, 0));
 }
 
 export const MIN_RESULTS_PER_KEYWORD = 3;

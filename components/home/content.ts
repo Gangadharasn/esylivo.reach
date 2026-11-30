@@ -19,7 +19,7 @@ import {
 } from "@/lib/pricing";
 
 export const brand = {
-  name: "Esylivo Reach",
+  name: "Esylivo JobHunt",
   tagline: "Job search ends. New role begins!",
   sites: ["LinkedIn", "Naukri", "Indeed India", "Foundit"],
   demoLogin: "Demo login: demo@esylivo.com / demo1234",
@@ -105,7 +105,7 @@ export const statement = {
 };
 
 export const productPreview = {
-  headline: "Stop Scrolling. Start Reaching.",
+  headline: "Stop Scrolling. Start Hunting.",
   login: { label: "Try The Demo", href: "/login" },
   signup: { label: "Start Free", href: "/register" },
 };

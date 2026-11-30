@@ -9,7 +9,7 @@ import { markAppliedOnSiteAction, setStatusAction } from "../actions";
 
 /**
  * Job sites have no apply API, so this opens the listing for the user to apply there
- * and records the application in Esylivo Reach.
+ * and records the application in Esylivo JobHunt.
  */
 export function ApplyOnSite({ postId, url, site, applied }: { postId: string; url: string; site: string; applied: boolean }) {
   const [done, setDone] = useState(applied);

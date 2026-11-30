@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { Avatar, MatchBadge, SourceBadge, StatusBadge } from "@/components/badges";
 import { Card, CardHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { aiEnabled } from "@/lib/ai";
 import { draftEmail, smtpReady } from "@/lib/outreach";
 import { prisma } from "@/lib/prisma";
 import { splitList } from "@/lib/profile";
@@ -109,6 +110,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
                 subject={draft.subject}
                 body={draft.body}
                 canSend={smtpReady(user)}
+                aiAvailable={aiEnabled()}
                 alreadySent={post.status === "SENT"}
               />
             </div>

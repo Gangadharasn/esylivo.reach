@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { creditCostMicros, toMicros } from "@/lib/pricing";
 
-type Kind = "SIGNUP_BONUS" | "SUBSCRIPTION" | "SEARCH" | "ADJUSTMENT";
+type Kind = "SIGNUP_BONUS" | "SUBSCRIPTION" | "SEARCH" | "REFERRAL" | "ADJUSTMENT";
 
 /**
  * Adds credit. With a `reference`, the grant happens at most once (a retried payment
@@ -27,9 +27,12 @@ export async function grantCredits(userId: string, usd: number, kind: Kind, desc
   }
 }
 
-/** Charges a finished search: the user pays CREDIT_MARKUP × the Apify cost. */
-export async function chargeSearch(userId: string, apifyUsd: number, description: string) {
-  const amountMicros = creditCostMicros(apifyUsd);
+/**
+ * Charges a finished search: the user pays CREDIT_MARKUP × `billableUsd` (the Apify price of
+ * the results they got, live or cached). `apifyUsd` is what Apify actually charged us.
+ */
+export async function chargeSearch(userId: string, apifyUsd: number, description: string, billableUsd = apifyUsd) {
+  const amountMicros = creditCostMicros(billableUsd);
   if (amountMicros <= 0) return 0;
   await prisma.$transaction([
     prisma.creditTransaction.create({

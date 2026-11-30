@@ -1,15 +1,19 @@
 "use client";
 
-import { Bot, Loader2, Mail, MailCheck, Zap } from "lucide-react";
+import { Bot, CheckCircle2, ChevronDown, Loader2, Mail, MailCheck, Unplug, Zap } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
 
+import { GoogleButton } from "@/components/google-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Button, Card, CardHeader, Field, FormError, Input, Textarea } from "@/components/ui";
 import { EMAIL_VARIABLES } from "@/lib/templates";
 
-import { saveSettingsAction, testEmailAction } from "./actions";
+import { disconnectGmailAction, saveSettingsAction, testEmailAction } from "./actions";
 
 type Values = {
+  gmailEmail: string;
+  googleAvailable: boolean;
+  gmailNotice: { tone: "ok" | "error"; text: string } | null;
   smtpHost: string;
   smtpPort: number;
   smtpUser: string;
@@ -36,11 +40,59 @@ export function SettingsForm({ v }: { v: Values }) {
 
       <Card>
         <CardHeader
-          title="Your email account"
-          description="Applications are sent from your own mailbox, so replies come straight to you."
+          title="Send from your Gmail"
+          description="Applications go out from your own Gmail with your tailored resume attached, so replies come straight to you."
           action={<Mail className="size-5 text-brand-500" />}
         />
-        <div className="grid gap-4 p-5 sm:grid-cols-2">
+        <div className="space-y-4 p-5">
+          {v.gmailNotice ? (
+            <p className={v.gmailNotice.tone === "ok" ? "rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800 ring-1 ring-emerald-200" : "rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-700 ring-1 ring-red-200"}>
+              {v.gmailNotice.text}
+            </p>
+          ) : null}
+          {v.gmailEmail ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3 ring-1 ring-emerald-200">
+              <p className="flex items-center gap-2 text-sm text-emerald-900">
+                <CheckCircle2 className="size-5 text-emerald-600" /> Connected as <strong>{v.gmailEmail}</strong>
+              </p>
+              <Button type="submit" formAction={disconnectGmailAction} variant="ghost" className="text-red-600">
+                <Unplug className="size-4" /> Disconnect
+              </Button>
+            </div>
+          ) : v.googleAvailable ? (
+            <div className="space-y-2">
+              <div className="max-w-sm">
+                <GoogleButton href="/api/auth/google?intent=connect" label="Connect Gmail" />
+              </div>
+              <p className="text-xs text-slate-500">One click, no app password. On Google&apos;s screen, tick “Send email on your behalf”. We can only send; we never read your mail.</p>
+            </div>
+          ) : (
+            <p className="text-sm text-slate-500">Gmail connect isn&apos;t set up on this server yet. Use the email settings below.</p>
+          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={testing || !(v.gmailEmail || v.hasSmtpPass)}
+              onClick={() => startTest(async () => setTest(await testEmailAction()))}
+            >
+              {testing ? <Loader2 className="size-4 animate-spin" /> : <MailCheck className="size-4" />} Send test email
+            </Button>
+            {test?.ok ? <span className="text-sm text-emerald-700">{test.ok}</span> : null}
+            {test?.error ? <span className="text-sm text-red-600">{test.error}</span> : null}
+          </div>
+        </div>
+      </Card>
+
+      <details className="group rounded-2xl border border-slate-200/80 bg-white shadow-card" open={!v.gmailEmail && v.hasSmtpPass}>
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+          <span>
+            <span className="block font-semibold tracking-tight text-slate-900">Other email provider (SMTP)</span>
+            <span className="block text-sm text-slate-500">Only needed if you don&apos;t use Gmail connect. Gmail connect is used first when both are set.</span>
+          </span>
+          <ChevronDown className="size-5 shrink-0 text-slate-400 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="grid gap-4 border-t border-slate-100 p-5 sm:grid-cols-2">
           <Field label="Email address (login)" htmlFor="smtpUser" error={e.smtpUser}>
             <Input id="smtpUser" name="smtpUser" type="email" defaultValue={v.smtpUser} placeholder="you@gmail.com" />
           </Field>
@@ -64,21 +116,8 @@ export function SettingsForm({ v }: { v: Values }) {
               <Input id="smtpPort" name="smtpPort" type="number" defaultValue={v.smtpPort} />
             </Field>
           </div>
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={testing || !v.hasSmtpPass}
-              onClick={() => startTest(async () => setTest(await testEmailAction()))}
-              title={v.hasSmtpPass ? "" : "Save your login first"}
-            >
-              {testing ? <Loader2 className="size-4 animate-spin" /> : <MailCheck className="size-4" />} Send test email
-            </Button>
-            {test?.ok ? <span className="text-sm text-emerald-700">{test.ok}</span> : null}
-            {test?.error ? <span className="text-sm text-red-600">{test.error}</span> : null}
-          </div>
         </div>
-      </Card>
+      </details>
 
       <Card>
         <CardHeader title="Application email" description="Leave empty to use the default shown as the placeholder." action={<Mail className="size-5 text-brand-500" />} />
@@ -93,7 +132,7 @@ export function SettingsForm({ v }: { v: Values }) {
       </Card>
 
       <Card id="autopilot">
-        <CardHeader title="Auto-apply" description="Let Esylivo Reach apply for you." action={<Zap className="size-5 text-fuchsia-500" />} />
+        <CardHeader title="Auto-apply" description="Let Esylivo JobHunt apply for you." action={<Zap className="size-5 text-fuchsia-500" />} />
         <div className="space-y-4 p-5">
           <label className="flex items-start gap-3 rounded-xl bg-gradient-to-r from-brand-50 to-fuchsia-50 p-4 ring-1 ring-brand-100">
             <input type="checkbox" name="autoSend" defaultChecked={v.autoSend} className="mt-0.5 size-4 rounded" />

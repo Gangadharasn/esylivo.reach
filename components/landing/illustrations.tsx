@@ -242,13 +242,13 @@ export function HeroMockup() {
           <span className="size-2.5 rounded-full bg-red-300" />
           <span className="size-2.5 rounded-full bg-amber-300" />
           <span className="size-2.5 rounded-full bg-emerald-300" />
-          <span className="mx-auto rounded-md bg-white px-10 py-1 text-[10px] text-slate-400 ring-1 ring-slate-200">reach.esylivo.com/jobs</span>
+          <span className="mx-auto rounded-md bg-white px-10 py-1 text-[10px] text-slate-400 ring-1 ring-slate-200">jobhunt.esylivo.com/jobs</span>
         </div>
         <div className="flex">
           <div className="hidden w-40 shrink-0 space-y-1 border-r border-slate-100 p-3 sm:block">
             <div className="mb-3 flex items-center gap-1.5">
               <LogoMark size={20} />
-              <span className="text-[11px] font-bold text-slate-800">Reach</span>
+              <span className="text-[11px] font-bold text-slate-800">JobHunt</span>
             </div>
             {["Dashboard", "Jobs", "Applications", "Profile", "ATS check", "Interview prep"].map((l) => (
               <div key={l} className={cn("rounded-md px-2 py-1.5 text-[11px] font-medium", l === "Jobs" ? "bg-brand-50 text-brand-700" : "text-slate-500")}>

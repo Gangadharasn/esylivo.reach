@@ -8,9 +8,9 @@ import "./globals.css";
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Esylivo Reach — Jobs from LinkedIn, Naukri, Indeed & Foundit, applied for you", template: "%s · Esylivo Reach" },
+  title: { default: "Esylivo JobHunt — Jobs from LinkedIn, Naukri, Indeed & Foundit, applied for you", template: "%s · Esylivo JobHunt" },
   description:
-    "Esylivo Reach finds jobs on LinkedIn, Naukri, Indeed and Foundit, pulls out recruiters' emails and phone numbers, and sends a resume tailored to each job description, automatically.",
+    "Esylivo JobHunt finds jobs on LinkedIn, Naukri, Indeed and Foundit, pulls out recruiters' emails and phone numbers, and sends a resume tailored to each job description, automatically.",
 };
 
 export const viewport: Viewport = {

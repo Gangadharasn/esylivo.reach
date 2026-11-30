@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, GraduationCap, LayoutDashboard, MailCheck, ScanText, UserRound } from "lucide-react";
+import { Briefcase, Gift, GraduationCap, LayoutDashboard, MailCheck, ScanText, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -24,13 +24,19 @@ const GROUPS = [
       { href: "/study", label: "Interview prep", icon: GraduationCap },
     ],
   },
+  {
+    title: "Earn",
+    links: [{ href: "/referrals", label: "Refer & earn", icon: Gift }],
+  },
 ];
 
-export function NavLinks({ newCount }: { newCount: number }) {
+const ADMIN_GROUP = { title: "Admin", links: [{ href: "/admin", label: "Admin portal", icon: ShieldCheck }] };
+
+export function NavLinks({ newCount, admin = false }: { newCount: number; admin?: boolean }) {
   const pathname = usePathname();
   return (
     <nav className="space-y-6" aria-label="Main">
-      {GROUPS.map((group) => (
+      {(admin ? [...GROUPS, ADMIN_GROUP] : GROUPS).map((group) => (
         <div key={group.title}>
           <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">{group.title}</p>
           <div className="space-y-0.5">

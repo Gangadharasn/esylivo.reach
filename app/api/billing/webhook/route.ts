@@ -4,6 +4,7 @@ import { grantCredits } from "@/lib/credits";
 import { getSubscription, lemonConfig, planFromSubscription, verifyWebhookSignature, type LsSubscription } from "@/lib/lemonsqueezy";
 import { PRO_CREDIT_USD } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
+import { rewardReferrer } from "@/lib/referrals";
 
 type Payload = {
   meta?: { event_name?: string; custom_data?: { user_id?: unknown } };
@@ -21,7 +22,7 @@ const SUBSCRIPTION_EVENTS = new Set([
 ]);
 
 /**
- * Lemon Squeezy → Esylivo Reach. subscription_* events keep the user's plan in sync;
+ * Lemon Squeezy → Esylivo JobHunt. subscription_* events keep the user's plan in sync;
  * subscription_payment_success (first payment and every renewal) adds a month of credit,
  * once per invoice. Non-2xx makes Lemon Squeezy retry, so only bad requests get 4xx.
  */
@@ -62,6 +63,8 @@ export async function POST(request: Request) {
       const user = await findUser(customUserId, subscriptionId);
       if (!user || !invoiceId) return NextResponse.json({ received: true, applied: "no-matching-user" });
       const granted = await grantCredits(user.id, PRO_CREDIT_USD, "SUBSCRIPTION", "Pro plan: monthly credit", `ls-invoice:${invoiceId}`);
+      // Their first successful payment pays whoever referred them (once, ever).
+      if (granted) await rewardReferrer(user.id);
       // The invoice can arrive before subscription_created; make sure the plan shows as Pro.
       // Best effort: the subscription_* events also keep the plan in sync.
       if (subscriptionId && user.lsSubscriptionId !== subscriptionId) {

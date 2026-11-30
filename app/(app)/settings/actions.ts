@@ -1,10 +1,11 @@
 "use server";
 
-import nodemailer from "nodemailer";
 import { revalidatePath } from "next/cache";
 
 import { requireUser } from "@/lib/auth";
 import { decrypt, encrypt } from "@/lib/crypto";
+import { revokeToken } from "@/lib/google";
+import { deliver, senderAddress, smtpReady } from "@/lib/outreach";
 import { prisma } from "@/lib/prisma";
 import { fieldErrors, settingsSchema } from "@/lib/validators";
 
@@ -32,21 +33,13 @@ export async function saveSettingsAction(_: SettingsState, formData: FormData): 
 /** Sends a test email to the user themselves with the saved SMTP settings. */
 export async function testEmailAction() {
   const user = await requireUser();
-  if (!user.smtpUser || !user.smtpPass) return { error: "Save your email login first." };
+  if (!smtpReady(user)) return { error: "Connect Gmail or save your email login first." };
   try {
-    await nodemailer
-      .createTransport({
-        host: user.smtpHost,
-        port: user.smtpPort,
-        secure: user.smtpPort === 465,
-        auth: { user: user.smtpUser, pass: decrypt(user.smtpPass) },
-      })
-      .sendMail({
-        from: { name: user.fromName || user.name, address: user.smtpUser },
-        to: user.email,
-        subject: "Esylivo Reach is connected ✔",
-        text: "Your email is set up. Applications will be sent from this address.",
-      });
+    await deliver(user, {
+      to: user.email,
+      subject: "Esylivo JobHunt is connected ✔",
+      text: `Your email is set up. Applications will be sent from ${senderAddress(user)}.`,
+    });
     return { ok: `Test email sent to ${user.email}.` };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -56,4 +49,13 @@ export async function testEmailAction() {
         : `Couldn't send: ${message.slice(0, 160)}`,
     };
   }
+}
+
+/** Stops sending through Gmail and revokes the app's access. */
+export async function disconnectGmailAction() {
+  const user = await requireUser();
+  const token = decrypt(user.gmailRefreshToken);
+  if (token) await revokeToken(token);
+  await prisma.user.update({ where: { id: user.id }, data: { gmailRefreshToken: "", gmailEmail: "" } });
+  revalidatePath("/", "layout");
 }

@@ -2,8 +2,9 @@ import "server-only";
 
 import nodemailer from "nodemailer";
 
-import { aiSummary } from "@/lib/ai";
+import { aiEmail, aiEnabled, aiSummary } from "@/lib/ai";
 import { decrypt } from "@/lib/crypto";
+import { GmailError, sendWithGmail, type MailInput } from "@/lib/google";
 import { prisma } from "@/lib/prisma";
 import { toProfile, type Profile } from "@/lib/profile";
 import { resumeFileName, resumePdf } from "@/lib/resume-pdf";
@@ -16,8 +17,36 @@ type Post = NonNullable<Awaited<ReturnType<typeof prisma.jobPost.findUnique>>>;
 // The same recruiter is not emailed again within this many days.
 export const RECONTACT_DAYS = 30;
 
+/** True when the user can send: Gmail connected (preferred), or SMTP settings saved. */
 export function smtpReady(user: User) {
-  return Boolean(user.smtpHost && user.smtpUser && user.smtpPass);
+  return Boolean(user.gmailRefreshToken || (user.smtpHost && user.smtpUser && user.smtpPass));
+}
+
+/** The address applications are sent from. */
+export function senderAddress(user: User) {
+  return user.gmailRefreshToken ? user.gmailEmail : user.smtpUser;
+}
+
+/** Sends one email from the user's own mailbox: the Gmail API when connected, otherwise SMTP. */
+export async function deliver(user: User, mail: Omit<MailInput, "fromName" | "fromEmail" | "replyTo">) {
+  const from = senderAddress(user);
+  const full: MailInput = { ...mail, fromName: user.fromName || user.name, fromEmail: from, replyTo: user.email !== from ? user.email : undefined };
+  if (user.gmailRefreshToken) return sendWithGmail(user.gmailRefreshToken, full);
+  await nodemailer
+    .createTransport({
+      host: user.smtpHost,
+      port: user.smtpPort,
+      secure: user.smtpPort === 465,
+      auth: { user: user.smtpUser, pass: decrypt(user.smtpPass) },
+    })
+    .sendMail({
+      from: { name: full.fromName, address: full.fromEmail },
+      replyTo: full.replyTo,
+      to: full.to,
+      subject: full.subject,
+      text: full.text,
+      attachments: full.attachments,
+    });
 }
 
 function profileText(p: Profile) {
@@ -48,6 +77,11 @@ export function draftEmail(user: User, post: Post) {
     posterName: post.authorName,
     jobTitle: post.jobTitle,
     matchedSkills: post.matchedSkills ? post.matchedSkills.split(",") : [],
+    company: post.company || (post.source !== "LINKEDIN" ? post.authorName : ""),
+    source: post.source,
+    jobLocation: post.location,
+    experienceRequired: post.experience,
+    myYears: profile.yearsExperience,
     myName: profile.name,
     myHeadline: profile.headline,
     myPhone: profile.phone,
@@ -59,6 +93,26 @@ export function draftEmail(user: User, post: Post) {
     subject: renderEmail(user.emailSubject || DEFAULT_SUBJECT, ctx),
     body: renderEmail(user.emailBody || DEFAULT_BODY, ctx),
   };
+}
+
+/**
+ * The email to send for a job. A custom template from Settings always wins; otherwise, with
+ * AI configured, the AI writes it from the job description; otherwise the built-in template.
+ */
+export async function composeEmail(user: User, post: Post, { ai = true } = {}) {
+  const draft = draftEmail(user, post);
+  if (!ai || user.emailBody || !aiEnabled() || !post.content) return { ...draft, ai: false };
+  const profile = toProfile(user);
+  const signature = [profile.name, profile.phone, profile.linkedin].filter(Boolean).join("\n");
+  const body = await aiEmail({
+    profileText: profileText(profile),
+    job: post.content,
+    jobTitle: post.jobTitle,
+    company: post.company || post.authorName,
+    recipient: post.source === "LINKEDIN" ? post.authorName : "",
+    signature,
+  });
+  return body ? { subject: draft.subject, body, ai: true } : { ...draft, ai: false };
 }
 
 export async function sentToday(userId: string) {
@@ -80,7 +134,7 @@ export async function sendApplication(
 ): Promise<SendResult> {
   const to = (opts.to || post.emails.split(",")[0] || "").trim().toLowerCase();
   if (!to) return { ok: false, error: "This post has no email address." };
-  if (!smtpReady(user)) return { ok: false, error: "Connect your email in Settings first." };
+  if (!smtpReady(user)) return { ok: false, error: "Connect Gmail (or your email) in Settings first." };
   if ((await sentToday(user.id)) >= user.dailyLimit) {
     return { ok: false, error: `Daily limit of ${user.dailyLimit} emails reached. It resets at midnight.` };
   }
@@ -90,26 +144,15 @@ export async function sendApplication(
   });
   if (recent) return { ok: false, error: `You already emailed ${to} in the last ${RECONTACT_DAYS} days.` };
 
-  const draft = draftEmail(user, post);
-  const subject = opts.subject?.trim() || draft.subject;
-  const body = opts.body?.trim() || draft.body;
+  // A body typed in the composer is sent as is; otherwise it's written from the job description.
+  const draft = opts.body?.trim() ? null : await composeEmail(user, post);
+  const subject = opts.subject?.trim() || draft?.subject || draftEmail(user, post).subject;
+  const body = opts.body?.trim() || draft!.body;
 
   try {
+    // The resume tailored to this job description goes with every application.
     const { pdf, fileName } = await buildResume(user, post);
-    const transport = nodemailer.createTransport({
-      host: user.smtpHost,
-      port: user.smtpPort,
-      secure: user.smtpPort === 465,
-      auth: { user: user.smtpUser, pass: decrypt(user.smtpPass) },
-    });
-    await transport.sendMail({
-      from: { name: user.fromName || user.name, address: user.smtpUser },
-      replyTo: user.email !== user.smtpUser ? user.email : undefined,
-      to,
-      subject,
-      text: body,
-      attachments: [{ filename: fileName, content: pdf, contentType: "application/pdf" }],
-    });
+    await deliver(user, { to, subject, text: body, attachments: [{ filename: fileName, content: pdf, contentType: "application/pdf" }] });
     await prisma.$transaction([
       prisma.application.create({ data: { userId: user.id, postId: post.id, toEmail: to, subject, body, status: "SENT", auto: Boolean(opts.auto) } }),
       prisma.jobPost.update({ where: { id: post.id }, data: { status: "SENT" } }),
@@ -128,6 +171,8 @@ export async function sendApplication(
 }
 
 function friendlySmtpError(err: unknown) {
+  // Reconnect/limit problems affect every email, so auto-apply stops; others say "Email failed".
+  if (err instanceof GmailError) return err.kind === "other" ? `Email failed: ${err.message}` : err.message;
   const message = err instanceof Error ? err.message : String(err);
   if (/Invalid login|Username and Password not accepted|535/i.test(message)) {
     return "Email login failed. For Gmail, use an App Password (Google Account → Security → App passwords).";

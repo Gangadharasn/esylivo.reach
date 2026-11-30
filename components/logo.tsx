@@ -3,7 +3,7 @@ import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Esylivo Reach mark: a source point sending out "reach" waves toward a spark,
+ * Esylivo JobHunt mark: a source point sending out search waves toward a spark,
  * the moment a job match is found. Pure SVG, so it is crisp at any size.
  */
 export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
@@ -40,7 +40,7 @@ export function Logo({ light, size = 32, className }: { light?: boolean; size?: 
       <LogoMark size={size} />
       <span className={cn("text-[1.05rem] font-bold leading-none tracking-tight", light ? "text-white" : "text-slate-900")}>
         Esylivo
-        <span className={cn("ml-1 font-semibold", light ? "text-brand-300" : "text-brand-600")}>Reach</span>
+        <span className={cn("ml-1 font-semibold", light ? "text-brand-300" : "text-brand-600")}>JobHunt</span>
       </span>
     </span>
   );

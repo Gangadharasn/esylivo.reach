@@ -1,0 +1,77 @@
+# Go-live checklist: Esylivo JobHunt
+
+Work through these in order. Each step says where to click and what to paste. Steps 1–4 are required; the app works without 5 and 6, but with fewer features.
+
+## 1. Database (MongoDB Atlas)
+
+- [ ] **Network Access** → Add IP Address → **Allow access from anywhere** (`0.0.0.0/0`). Vercel has no fixed IPs.
+- [ ] **Database Access** → change the password of `esylivo_db_user` (the old one was shared in chat).
+- [ ] Connection string, with the database name `esylivoreach`:
+      `mongodb+srv://esylivo_db_user:<NEW_PASSWORD>@cluster0.v3pk27o.mongodb.net/esylivoreach?retryWrites=true&w=majority`
+- [ ] The collections and indexes are already created. After any change to `prisma/schema.prisma`, run `npx prisma db push` once.
+
+## 2. Google sign-in + Gmail sending
+
+In [Google Cloud Console](https://console.cloud.google.com):
+
+- [ ] Create a project (e.g. "Esylivo JobHunt").
+- [ ] **APIs & Services → Library** → enable **Gmail API**.
+- [ ] **OAuth consent screen** → External. App name, support email `esylivo@gmail.com`, logo, and links to your privacy policy and terms.
+      Scopes: `openid`, `email`, `profile`, `https://www.googleapis.com/auth/gmail.send`.
+- [ ] **Credentials → Create credentials → OAuth client ID → Web application**.
+      Authorized redirect URIs:
+      - `https://<your-domain>/api/auth/google/callback`
+      - `http://localhost:3000/api/auth/google/callback` (for local testing)
+- [ ] Copy the Client ID and Client secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+- [ ] **Publish the app and verify it.** `gmail.send` is a *sensitive* scope:
+  - **While the app is in "Testing":** only the test users you add (up to 100) can sign in.
+  - **After you click "Publish app":** anyone can sign in, but they see an "unverified app" warning until Google verifies it.
+  - **For verification:** submit it from the consent screen. Google asks for a privacy policy that explains the Gmail use, a short demo video, and proof that you own the domain. It usually takes a few days to a few weeks.
+  - Password sign-up and SMTP keep working meanwhile.
+
+## 3. Vercel
+
+- [ ] Import the repo into Vercel (Framework: Next.js; the build runs `prisma generate` automatically).
+- [ ] **Settings → Environment Variables**: add each one below for **Production** (copy real values, not the placeholders in `.env.example`).
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | Atlas string from step 1 |
+| `SESSION_SECRET` | 64-char random hex: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. **Never change it later**: it also decrypts saved Gmail tokens. |
+| `APP_URL` | `https://<your-domain>` (no trailing slash) |
+| `CRON_SECRET` | another random hex string |
+| `APIFY_TOKEN` | from Apify → Settings → Integrations |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | from step 2 |
+| `ADMIN_EMAILS` | `esylivo@gmail.com` |
+| `SKIP_PAYMENT_GATEWAY` | `false` |
+| `CREDIT_MARKUP`, `FREE_CREDIT_USD`, `PRO_PRICE_USD` | `2`, `2`, `10` (or your prices) |
+| `REFERRAL_REWARD_USD`, `REFERRAL_FRIEND_BONUS_USD` | `10`, `0` |
+| `SEARCH_CACHE_HOURS`, `CACHED_SEARCH_CHARGE_PCT` | `12`, `100` |
+| `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` | optional, for AI-written emails and summaries |
+
+- [ ] **Domains**: add your domain (e.g. `jobhunt.esylivo.com`) and set the DNS record Vercel shows.
+- [ ] Redeploy after adding variables.
+- [ ] **Cron**: `vercel.json` runs `/api/cron/run` once a day (the Hobby plan limit). On Pro, change the schedule to `0 */6 * * *`.
+
+## 4. Apify
+
+- [ ] Top up the account and set a **monthly usage limit** (Billing → Limits) so a bug can't run up a bill. The admin portal shows usage against this limit.
+
+## 5. Payments (Lemon Squeezy)
+
+- [ ] Create a subscription product at `PRO_PRICE_USD`/month; copy its **variant ID**.
+- [ ] Webhook: URL `https://<your-domain>/api/billing/webhook`, events `subscription_*` and `subscription_payment_success`; choose a signing secret.
+- [ ] Set `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_PRO`, `LEMONSQUEEZY_WEBHOOK_SECRET`.
+- [ ] Make one real test purchase. Check that the plan shows Pro, the credit arrives and, for a referred account, the referrer gets their $10.
+
+## 6. Admin access
+
+- [ ] Sign in at `https://<your-domain>/login` with **Continue with Google** using `esylivo@gmail.com`. An **Admin portal** link appears in the sidebar.
+      (Admin needs Google sign-in on purpose: it proves you own the address.)
+
+## 7. Before announcing
+
+- [ ] Sign up a fresh Google account → profile → keywords → first search runs → open a job → **Send application** → check it arrives with the PDF.
+- [ ] Open an invite link `/r/<code>` in a private window → sign up → see the friend on **Refer & earn**.
+- [ ] Add **Privacy policy** and **Terms** pages. Google verification and Lemon Squeezy both require them. Say that you only *send* email via Gmail and never read it.
+- [ ] Delete or rename the demo account if you don't want it public (`demo@esylivo.com / demo1234`).

@@ -113,7 +113,7 @@ export function JobsTable({ rows, canSend }: { rows: JobRow[]; canSend: boolean 
             className={btn}
             disabled={!canSend || pending}
             onClick={() => sendOne(r)}
-            title={canSend ? "" : "Connect your email in Settings"}
+            title={canSend ? "" : "Connect Gmail in Settings"}
           >
             {busyId === r.id ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />} {size === "lg" ? "Email resume" : "Email"}
           </Button>

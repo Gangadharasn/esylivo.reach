@@ -1,12 +1,13 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { endSession, startSession } from "@/lib/auth";
-import { grantCredits } from "@/lib/credits";
-import { FREE_CREDIT_USD } from "@/lib/pricing";
+import { endSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { cleanCode, REFERRAL_COOKIE } from "@/lib/referrals";
+import { completeLogin, onNewAccount } from "@/lib/signup";
 import { fieldErrors, registerSchema } from "@/lib/validators";
 
 export type AuthState = { errors?: Record<string, string>; values?: Record<string, string> } | undefined;
@@ -21,10 +22,13 @@ export async function login(_: AuthState, formData: FormData): Promise<AuthState
   const password = String(formData.get("password") ?? "");
 
   const user = await prisma.user.findUnique({ where: { email } });
+  if (user && !user.passwordHash) {
+    return { errors: { form: "This account uses Google sign-in. Click “Continue with Google”." }, values: { email } };
+  }
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
     return { errors: { form: "Email or password is incorrect." }, values: { email } };
   }
-  await startSession(user.id);
+  await completeLogin(user.id, "LOGIN_PASSWORD");
   redirect(safeNext(formData.get("next")));
 }
 
@@ -40,8 +44,9 @@ export async function register(_: AuthState, formData: FormData): Promise<AuthSt
   }
 
   const user = await prisma.user.create({ data: { ...data, passwordHash: await bcrypt.hash(password, 10) } });
-  await grantCredits(user.id, FREE_CREDIT_USD, "SIGNUP_BONUS", "Welcome credit", `signup:${user.id}`);
-  await startSession(user.id);
+  const ref = cleanCode(raw.ref) || cleanCode((await cookies()).get(REFERRAL_COOKIE)?.value);
+  await onNewAccount(user, ref);
+  await completeLogin(user.id, "LOGIN_PASSWORD");
   redirect("/profile?welcome=1");
 }
 

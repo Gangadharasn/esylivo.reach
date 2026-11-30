@@ -6,6 +6,7 @@ import { Logo } from "@/components/logo";
 import { BottomNav, UserMenu } from "@/components/mobile-nav";
 import { NavLinks } from "@/components/nav-links";
 import { ButtonLink } from "@/components/ui";
+import { isAdmin } from "@/lib/admin";
 import { requireUser } from "@/lib/auth";
 import { formatCredits } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
@@ -38,7 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <ButtonLink href="/jobs" variant="gradient" className="mb-6 w-full">
             <Sparkles className="size-4" /> Jobs for me
           </ButtonLink>
-          <NavLinks newCount={newCount} />
+          <NavLinks newCount={newCount} admin={isAdmin(user)} />
         </div>
       </aside>
 

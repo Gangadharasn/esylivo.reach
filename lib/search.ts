@@ -1,12 +1,13 @@
 import "server-only";
 
-import { runActor, type ParsedPost } from "@/lib/apify";
+import type { ParsedPost } from "@/lib/apify";
 import { chargeSearch } from "@/lib/credits";
 import { autoSend } from "@/lib/outreach";
 import { prisma } from "@/lib/prisma";
 import { splitList } from "@/lib/profile";
-import { affordablePerKeyword, apifyCost, formatCredits, maxSearchCostMicros } from "@/lib/pricing";
+import { affordablePerKeyword, formatCredits, maxSearchCostMicros, toMicros } from "@/lib/pricing";
 import { searchKeywords } from "@/lib/queries";
+import { CACHED_CHARGE_PCT, fetchKeyword } from "@/lib/search-cache";
 import { matchJob } from "@/lib/skills";
 import { parseSources, SOURCES, sourceLabel } from "@/lib/sources";
 import { timeAgo } from "@/lib/utils";
@@ -94,28 +95,57 @@ export async function runSearch(userId: string) {
     // All job sites at once; one site failing doesn't lose the others' results.
     const prefs = { keywords, location: user.jobLocation, postedLimit: user.postedLimit, perKeyword, jobsOnly: user.jobsOnly };
     const skills = splitList(user.skills);
+    // Every site, and every keyword on it, at once. Each keyword comes from the shared
+    // cache when anyone searched it recently, otherwise from a live Apify run.
+    // A site counts as failed only if all its keywords failed.
     const results = await Promise.allSettled(
       sources.map(async (key) => {
-        const source = SOURCES[key];
-        const items = await runActor(source.actor, process.env.APIFY_TOKEN!, source.input(prefs));
-        return { raw: items.length, posts: source.parse(items, skills) };
+        const runs = await Promise.allSettled(keywords.map((k) => fetchKeyword(key, k, prefs)));
+        const ok = runs.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+        if (!ok.length) throw (runs[0] as PromiseRejectedResult).reason;
+        const items = ok.flatMap((r) => r.items);
+        return {
+          posts: SOURCES[key].parse(items, skills),
+          live: ok.filter((r) => !r.cached).length,
+          cached: ok.filter((r) => r.cached).length,
+          apifyUsd: ok.reduce((s, r) => s + r.apifyUsd, 0) + (runs.length - ok.length) * SOURCES[key].pricing.perRun,
+          // Users pay the live price for live results and CACHED_CHARGE_PCT of it for cached ones.
+          billableUsd: ok.reduce((s, r) => s + (r.cached ? (r.equivalentUsd * CACHED_CHARGE_PCT) / 100 : r.apifyUsd), 0),
+          savedUsd: ok.reduce((s, r) => s + (r.cached ? r.equivalentUsd : 0), 0),
+        };
       }),
     );
     const failed = sources.filter((_, i) => results[i].status === "rejected");
     results.forEach((r, i) => r.status === "rejected" && console.error(`[search] ${sources[i]} failed for`, userId, r.reason));
 
-    // Apify bills per result returned (parsed or not) plus a fee per run, failed runs included.
-    const apifyUsd = sources.reduce((sum, key, i) => {
-      const r = results[i];
-      return sum + apifyCost(SOURCES[key].pricing, r.status === "fulfilled" ? r.value.raw : 0);
-    }, 0);
-    const posts = results.flatMap((r) => (r.status === "fulfilled" ? r.value.posts : []));
+    const done = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+    const sum = (f: (r: (typeof done)[number]) => number) => done.reduce((s, r) => s + f(r), 0);
+    // Failed runs still cost their start fee.
+    const apifyUsd = sum((r) => r.apifyUsd) + failed.reduce((s, k) => s + SOURCES[k].pricing.perRun * keywords.length, 0);
+    const billableUsd = sum((r) => r.billableUsd) + failed.reduce((s, k) => s + SOURCES[k].pricing.perRun * keywords.length, 0);
+    // Results from different keywords can overlap; keep each job once.
+    const posts = [...new Map(done.flatMap((r) => r.posts).map((p) => [p.externalId, p])).values()];
     const charged = await chargeSearch(
       user.id,
       apifyUsd,
       `Job search on ${sources.map(sourceLabel).join(", ")}: ${posts.length} jobs (${keywords.join(", ")})`,
+      billableUsd,
     );
-    console.log(`[search] ${userId}: ${posts.length} jobs, Apify ~$${apifyUsd.toFixed(3)}, charged ${formatCredits(charged)}`);
+    await prisma.searchLog.create({
+      data: {
+        userId: user.id,
+        sources: sources.join(","),
+        keywords: keywords.join(", "),
+        results: posts.length,
+        liveRuns: sum((r) => r.live),
+        cachedRuns: sum((r) => r.cached),
+        apifyCostMicros: toMicros(apifyUsd),
+        savedMicros: toMicros(sum((r) => r.savedUsd)),
+        chargedMicros: charged,
+        error: failed.length ? `Failed: ${failed.join(", ")}` : "",
+      },
+    });
+    console.log(`[search] ${userId}: ${posts.length} jobs, Apify ~$${apifyUsd.toFixed(3)}, charged ${formatCredits(charged)}, cached runs ${sum((r) => r.cached)}`);
     if (failed.length === sources.length) throw (results[0] as PromiseRejectedResult).reason;
 
     const newIds = await savePosts(user.id, posts);

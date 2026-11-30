@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { requireUser } from "@/lib/auth";
 import { grantCredits } from "@/lib/credits";
+import { rewardReferrer } from "@/lib/referrals";
 import { createCheckout, getSubscription, paymentsBypassed, paymentsConfigured } from "@/lib/lemonsqueezy";
 import { PRO_CREDIT_USD } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
@@ -17,6 +18,7 @@ export async function upgradeAction() {
     // Test mode: one month of Pro and its credit, no payment.
     const month = new Date().toISOString().slice(0, 7);
     await grantCredits(user.id, PRO_CREDIT_USD, "SUBSCRIPTION", "Pro plan: monthly credit (test mode)", `test:${user.id}:${month}`);
+    await rewardReferrer(user.id);
     await prisma.user.update({
       where: { id: user.id },
       data: { plan: "PRO", planStatus: "active", planRenewsAt: new Date(Date.now() + 30 * 86_400_000) },

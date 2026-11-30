@@ -105,7 +105,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
 
       {!smtpReady(user) ? (
         <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          To apply by email, <Link href="/settings" className="font-medium underline">connect your email account</Link> in Settings.
+          To apply by email, <Link href="/settings" className="font-medium underline">connect your Gmail</Link> in Settings. It takes one click.
         </p>
       ) : !user.autoSend ? (
         <p className="mb-4 rounded-xl border border-brand-100 bg-brand-50 px-4 py-3 text-sm text-brand-900">

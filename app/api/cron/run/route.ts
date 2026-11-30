@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { prisma } from "@/lib/prisma";
 import { autoSearchDue, claimSearch, runSearch } from "@/lib/search";
+import { pruneCache } from "@/lib/search-cache";
 
 export const maxDuration = 300;
 
@@ -24,5 +25,6 @@ export async function GET(request: NextRequest) {
     await runSearch(u.id);
     ran++;
   }
-  return NextResponse.json({ ok: true, due: due.length, ran });
+  const pruned = await pruneCache().catch(() => 0);
+  return NextResponse.json({ ok: true, due: due.length, ran, pruned });
 }

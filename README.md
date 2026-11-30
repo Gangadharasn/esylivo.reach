@@ -1,8 +1,17 @@
-# Esylivo Reach
+# Esylivo JobHunt
 
 Find jobs automatically on **LinkedIn, Naukri, Indeed India and Foundit**, pull out recruiters' emails and mobile numbers, and apply with a resume tailored to each job description. The UI and API live in one Next.js app.
 
 ## Features
+
+- **Google sign-in and sending from Gmail:** "Continue with Google" signs users in and, with one permission tick, lets applications go out from their own Gmail through the Gmail API (no app passwords). Email + password and SMTP still work as fallbacks.
+- **Emails written from the job description:** the default email names the role, the company, where the job was posted and the skills it asks for that the user has; with AI configured, "Write with AI" (and auto-apply) writes it from the full description. The resume tailored to that job is attached.
+- **Ten resume templates** with different layouts (header styles, heading styles, density, accent strip), all single-column and ATS-readable.
+- **Shared search cache:** results for the same site, keyword, location and date window are reused by every user for `SEARCH_CACHE_HOURS` (12 by default), so Apify is only paid once.
+- **Refer & earn:** each user has an invite link (`/r/CODE`). When an invited friend's first payment succeeds, the referrer gets `REFERRAL_REWARD_USD` ($10) of credit, once per friend.
+- **Admin portal** (`/admin`, for `ADMIN_EMAILS` who signed in with Google): Apify account usage and limit, payments vs. credit spent vs. Apify cost, cache savings, and every user's sign-ins, plan, spend and referrals.
+
+Going live? Follow [GO-LIVE.md](GO-LIVE.md).
 
 - **Landing page, sign up and log in**, with each user's data kept separate.
 - **Profile & resume:** headline, contact details, summary, skills, experience, education, projects and certifications.
@@ -120,4 +129,4 @@ lib/outreach.ts           email drafting and sending, limits, auto-apply
 
 ## Use responsibly
 
-Only email recruiters who asked for applications in their post. Keep the daily limit modest so your email account isn't flagged as spam. Esylivo Reach is not affiliated with LinkedIn, Naukri, Indeed or Foundit.
+Only email recruiters who asked for applications in their post. Keep the daily limit modest so your email account isn't flagged as spam. Esylivo JobHunt is not affiliated with LinkedIn, Naukri, Indeed or Foundit.

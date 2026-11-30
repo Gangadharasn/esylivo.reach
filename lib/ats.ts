@@ -116,7 +116,7 @@ export function analyzeResume(input: { text: string; pages: number; jobDescripti
   let parsing = 100;
   if (text.replace(/\s/g, "").length < 200) {
     parsing = 0;
-    add("parsing", "text", "fail", "Almost no text could be read from this resume", "It may be a scanned image or exported as pictures. Export a text-based PDF (e.g. from Word, Google Docs or Esylivo Reach).");
+    add("parsing", "text", "fail", "Almost no text could be read from this resume", "It may be a scanned image or exported as pictures. Export a text-based PDF (e.g. from Word, Google Docs or Esylivo JobHunt).");
   } else {
     add("parsing", "text", "pass", "Text can be read by an ATS");
   }

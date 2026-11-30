@@ -1,4 +1,4 @@
-// The job sources Esylivo Reach searches. Each one knows how to build its Apify actor's
+// The job sources Esylivo JobHunt searches. Each one knows how to build its Apify actor's
 // input from the user's keywords and how to turn the actor's results into job rows.
 import type { SourcePricing } from "@/lib/pricing";
 import { asList, finishPost, htmlToText, isRecord, parsePosts, POSTED_DAYS, relativeDate, str, toDate, type ParsedPost } from "@/lib/apify";

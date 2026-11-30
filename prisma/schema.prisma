@@ -17,9 +17,30 @@ datasource db {
 model User {
   id           String   @id @default(cuid()) @map("_id")
   email        String   @unique
-  passwordHash String
+  // Empty for accounts created with Google sign-in (they have no password).
+  passwordHash String   @default("")
   name         String
   createdAt    DateTime @default(now())
+
+  // Sign-in. authProvider: PASSWORD · GOOGLE (how the account was created).
+  authProvider String    @default("PASSWORD")
+  googleId     String?
+  avatarUrl    String    @default("")
+  lastLoginAt  DateTime?
+  loginCount   Int       @default(0)
+  // LOGIN_PASSWORD · LOGIN_GOOGLE, for the admin view.
+  lastLoginVia String    @default("")
+
+  // Gmail sending through the Gmail API (OAuth, scope gmail.send). The refresh token is
+  // encrypted with SESSION_SECRET. When set, it is used instead of the SMTP settings.
+  gmailEmail        String @default("")
+  gmailRefreshToken String @default("")
+
+  // Referrals: every user gets a code; referredById is who invited them.
+  // Not @unique: see the MongoDB note at the top (old users have no code until they visit).
+  referralCode       String    @default("")
+  referredById       String?
+  referralRewardedAt DateTime?
 
   // Resume profile
   headline        String  @default("")
@@ -86,8 +107,12 @@ model User {
   studyMarks   StudyMark[]
   questions    StudyQuestion[]
   mocks        MockInterview[]
+  searchLogs   SearchLog[]
 
   @@index([lsSubscriptionId])
+  @@index([googleId])
+  @@index([referralCode])
+  @@index([referredById])
 }
 
 model JobPost {
@@ -153,7 +178,7 @@ model CreditTransaction {
   id              String   @id @default(cuid()) @map("_id")
   userId          String
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // SIGNUP_BONUS · SUBSCRIPTION · SEARCH · ADJUSTMENT
+  // SIGNUP_BONUS · SUBSCRIPTION · SEARCH · REFERRAL · ADJUSTMENT
   kind            String
   // Positive adds credit, negative spends it (micro-dollars).
   amountMicros    Int
@@ -207,4 +232,50 @@ model MockInterview {
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+// Shared cache of raw Apify results, one row per (site, keyword, location, window).
+// Any user searching the same thing within CACHE_HOURS reuses it instead of paying
+// Apify again. Rows are parsed per user, so match scores still use their own skills.
+model SearchCache {
+  id          String   @id @default(cuid()) @map("_id")
+  // source|keyword|location|postedLimit|jobsOnly, normalised (see lib/search-cache.ts)
+  key         String   @unique
+  source      String
+  keyword     String
+  location    String   @default("")
+  postedLimit String
+  // Results asked for when fetched; a later search wanting more fetches again.
+  requested   Int
+  // JSON array of the actor's raw dataset items.
+  items       String
+  itemCount   Int
+  // What the fetch cost us, and how much later reuse saved.
+  apifyCostMicros Int  @default(0)
+  hits        Int      @default(0)
+  savedMicros Int      @default(0)
+  fetchedAt   DateTime @default(now())
+
+  @@index([fetchedAt])
+}
+
+// One row per completed search, for the admin view (Apify spend vs. what users paid).
+model SearchLog {
+  id              String   @id @default(cuid()) @map("_id")
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sources         String
+  keywords        String
+  results         Int      @default(0)
+  // Actor runs actually made vs. answered from the shared cache.
+  liveRuns        Int      @default(0)
+  cachedRuns      Int      @default(0)
+  apifyCostMicros Int      @default(0)
+  savedMicros     Int      @default(0)
+  chargedMicros   Int      @default(0)
+  error           String   @default("")
+  createdAt       DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }

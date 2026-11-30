@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 
 import { requireUser } from "@/lib/auth";
-import { sendApplication } from "@/lib/outreach";
+import { composeEmail, sendApplication } from "@/lib/outreach";
 import { prisma } from "@/lib/prisma";
 import { affordableResults, claimSearch, runSearch, searchAvailable } from "@/lib/search";
 import { parseSources } from "@/lib/sources";
@@ -105,4 +105,14 @@ export async function deletePostsAction(ids: string[]) {
   const user = await requireUser();
   await prisma.jobPost.deleteMany({ where: { id: { in: ids }, userId: user.id } });
   refresh();
+}
+
+/** Writes the application email for one job from its description (AI when configured). */
+export async function writeEmailAction(postId: string) {
+  const user = await requireUser();
+  const post = await prisma.jobPost.findFirst({ where: { id: postId, userId: user.id } });
+  if (!post) return { error: "Job not found." };
+  // Ignore a custom template here: the user asked for a fresh, job-specific email.
+  const email = await composeEmail({ ...user, emailBody: "" }, post);
+  return email.ai ? { subject: email.subject, body: email.body } : { error: "AI isn't set up, so the standard job-based email is shown." };
 }

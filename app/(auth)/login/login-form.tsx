@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
+import { GoogleButton, OrDivider } from "@/components/google-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, FormError, Input } from "@/components/ui";
 
 import { login } from "../actions";
 
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm({ next, google, notice }: { next: string; google: string | null; notice: string | null }) {
   const [state, action] = useActionState(login, undefined);
   return (
     <form action={action} className="space-y-5">
@@ -16,7 +17,13 @@ export function LoginForm({ next }: { next: string }) {
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Welcome back</h1>
         <p className="mt-1 text-sm text-slate-500">Log in to see new hiring posts that match you.</p>
       </div>
-      <FormError message={state?.errors?.form} />
+      {google ? (
+        <>
+          <GoogleButton href={google} />
+          <OrDivider />
+        </>
+      ) : null}
+      <FormError message={state?.errors?.form ?? notice ?? undefined} />
       <input type="hidden" name="next" value={next} />
       <Field label="Email" htmlFor="email">
         <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state?.values?.email} />
