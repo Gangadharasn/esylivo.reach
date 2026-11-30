@@ -42,6 +42,10 @@ model User {
   referredById       String?
   referralRewardedAt DateTime?
 
+  // Admin-only test mode: applications are emailed to the admin's own address instead of
+  // the recruiter, and the job is not marked as applied. Ignored for non-admin accounts.
+  testMode Boolean @default(false)
+
   // Resume profile
   headline        String  @default("")
   phone           String  @default("")
@@ -166,6 +170,8 @@ model Application {
   status    String
   error     String   @default("")
   auto      Boolean  @default(false)
+  // Sent in admin test mode: went to the admin, not to toEmail.
+  test      Boolean  @default(false)
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])

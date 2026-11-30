@@ -2,6 +2,7 @@ import "server-only";
 
 import nodemailer from "nodemailer";
 
+import { isAdmin } from "@/lib/admin";
 import { aiEmail, aiEnabled, aiSummary } from "@/lib/ai";
 import { decrypt } from "@/lib/crypto";
 import { GmailError, sendWithGmail, type MailInput } from "@/lib/google";
@@ -115,6 +116,11 @@ export async function composeEmail(user: User, post: Post, { ai = true } = {}) {
   return body ? { subject: draft.subject, body, ai: true } : { ...draft, ai: false };
 }
 
+/** Admin test mode: every application goes to the admin's own inbox instead of the recruiter. */
+export function inTestMode(user: User) {
+  return user.testMode && isAdmin(user);
+}
+
 export async function sentToday(userId: string) {
   const since = new Date();
   since.setHours(0, 0, 0, 0);
@@ -138,10 +144,12 @@ export async function sendApplication(
   if ((await sentToday(user.id)) >= user.dailyLimit) {
     return { ok: false, error: `Daily limit of ${user.dailyLimit} emails reached. It resets at midnight.` };
   }
+  const test = inTestMode(user);
   const since = new Date(Date.now() - RECONTACT_DAYS * 86_400_000);
-  const recent = await prisma.application.findFirst({
-    where: { userId: user.id, toEmail: to, status: "SENT", createdAt: { gte: since } },
-  });
+  // Test sends never reach the recruiter, so they don't count towards the 30-day rule.
+  const recent = test
+    ? null
+    : await prisma.application.findFirst({ where: { userId: user.id, toEmail: to, status: "SENT", test: { not: true }, createdAt: { gte: since } } });
   if (recent) return { ok: false, error: `You already emailed ${to} in the last ${RECONTACT_DAYS} days.` };
 
   // A body typed in the composer is sent as is; otherwise it's written from the job description.
@@ -152,7 +160,20 @@ export async function sendApplication(
   try {
     // The resume tailored to this job description goes with every application.
     const { pdf, fileName } = await buildResume(user, post);
-    await deliver(user, { to, subject, text: body, attachments: [{ filename: fileName, content: pdf, contentType: "application/pdf" }] });
+    const attachments = [{ filename: fileName, content: pdf, contentType: "application/pdf" }];
+    if (test) {
+      // Exactly what the recruiter would get, but delivered to the admin, with a note on top.
+      await deliver(user, {
+        to: user.email,
+        subject: `[TEST → ${to}] ${subject}`,
+        text: `TEST MODE: this application was NOT sent to ${to}.\nIt is exactly what they would have received.\n${"-".repeat(48)}\n\n${body}`,
+        attachments,
+      });
+      // Logged as a test; the job stays "To apply" so it can still be sent for real.
+      await prisma.application.create({ data: { userId: user.id, postId: post.id, toEmail: to, subject, body, status: "SENT", auto: Boolean(opts.auto), test: true } });
+      return { ok: true };
+    }
+    await deliver(user, { to, subject, text: body, attachments });
     await prisma.$transaction([
       prisma.application.create({ data: { userId: user.id, postId: post.id, toEmail: to, subject, body, status: "SENT", auto: Boolean(opts.auto) } }),
       prisma.jobPost.update({ where: { id: post.id }, data: { status: "SENT" } }),
@@ -162,9 +183,9 @@ export async function sendApplication(
     const error = friendlySmtpError(err);
     await prisma.$transaction([
       prisma.application.create({
-        data: { userId: user.id, postId: post.id, toEmail: to, subject, body, status: "FAILED", error, auto: Boolean(opts.auto) },
+        data: { userId: user.id, postId: post.id, toEmail: to, subject, body, status: "FAILED", error, auto: Boolean(opts.auto), test },
       }),
-      prisma.jobPost.update({ where: { id: post.id }, data: { status: "FAILED" } }),
+      prisma.jobPost.update({ where: { id: post.id }, data: { status: test ? post.status : "FAILED" } }),
     ]);
     return { ok: false, error };
   }

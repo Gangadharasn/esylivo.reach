@@ -1,4 +1,4 @@
-import { Coins, Sparkles, Zap } from "lucide-react";
+import { Coins, FlaskConical, Sparkles, Zap } from "lucide-react";
 import Link from "next/link";
 import { after } from "next/server";
 
@@ -75,6 +75,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <UserMenu name={user.name} email={user.email} plan={isPro ? "Pro plan" : "Free plan"} />
           </div>
         </header>
+
+        {user.testMode && isAdmin(user) ? (
+          <Link
+            href="/admin"
+            className="flex items-center justify-center gap-2 bg-amber-400 px-4 py-2 text-center text-sm font-semibold text-amber-950 hover:bg-amber-300"
+          >
+            <FlaskConical className="size-4" /> Test mode is ON: applications go to {user.email}, not to recruiters. Turn off in Admin.
+          </Link>
+        ) : null}
 
         <main className="flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 md:px-10 md:pb-10 md:pt-8">
           <div className="mx-auto max-w-6xl">{children}</div>

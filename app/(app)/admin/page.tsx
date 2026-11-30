@@ -10,6 +10,8 @@ import { prisma } from "@/lib/prisma";
 import { CACHE_HOURS, CACHED_CHARGE_PCT } from "@/lib/search-cache";
 import { cn, timeAgo } from "@/lib/utils";
 
+import { TestModeCard } from "./test-mode";
+
 export const metadata: Metadata = { title: "Admin" };
 export const dynamic = "force-dynamic";
 
@@ -18,7 +20,7 @@ const usd = (micros: number) => formatCredits(micros);
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ q?: string; sort?: string }> }) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const { q = "", sort = "joined" } = await searchParams;
   const query = q.trim();
   const now = Date.now();
@@ -126,6 +128,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </span>
         }
       />
+
+      <TestModeCard on={admin.testMode} email={admin.email} />
 
       {/* Apify account */}
       <Card className="mb-6 p-5 sm:p-6">
