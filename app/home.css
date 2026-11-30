@@ -1,0 +1,205 @@
+/*
+ * Landing page design tokens and type scale.
+ * Everything is scoped to the .jh wrapper on the landing page, and every
+ * colour is prefixed with jh- so it cannot clash with the app's own theme.
+ */
+
+.jh {
+  --jh-page: #f7f7f7;
+  --jh-surface: #fffffe;
+  --jh-ink: #1f2124;
+  --jh-muted: #616a75;
+  --jh-subtle: #87909b;
+  --jh-faint: #abb1ba;
+  --jh-line-strong: #caced3;
+  --jh-line: #dde0e4;
+  --jh-line-soft: #ebecef;
+  --jh-snow: #f9fafb;
+  --jh-night: #0e0e0e;
+  --jh-night-raised: #1f2124;
+  --jh-night-line: #616a75;
+  --jh-accent: #ff480e;
+  --jh-accent-soft: rgb(255 72 14 / 0.4);
+
+  font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  color: var(--jh-ink);
+  background: var(--jh-surface);
+  font-feature-settings: normal;
+}
+
+.jh ::selection {
+  background: var(--jh-accent);
+  color: #fff;
+}
+
+.jh :focus-visible {
+  outline: 2px solid var(--jh-accent);
+  outline-offset: 3px;
+}
+
+@theme inline {
+  --breakpoint-tab: 810px;
+  --breakpoint-desk: 1200px;
+
+  --color-jh-page: var(--jh-page);
+  --color-jh-surface: var(--jh-surface);
+  --color-jh-ink: var(--jh-ink);
+  --color-jh-muted: var(--jh-muted);
+  --color-jh-subtle: var(--jh-subtle);
+  --color-jh-faint: var(--jh-faint);
+  --color-jh-line-strong: var(--jh-line-strong);
+  --color-jh-line: var(--jh-line);
+  --color-jh-line-soft: var(--jh-line-soft);
+  --color-jh-snow: var(--jh-snow);
+  --color-jh-night: var(--jh-night);
+  --color-jh-night-raised: var(--jh-night-raised);
+  --color-jh-night-line: var(--jh-night-line);
+  --color-jh-accent: var(--jh-accent);
+  --color-jh-accent-soft: var(--jh-accent-soft);
+
+  --radius-jh-pill: 48px;
+  --radius-jh-card: 24px;
+
+  --animate-marquee: jh-marquee 40s linear infinite;
+
+  @keyframes jh-marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+/* Type scale: desktop (>=1200), tablet (810 to 1199), phone (<810). */
+@layer components {
+  .jh .t-hero,
+  .jh .t-display {
+    font-size: 96px;
+    font-weight: 600;
+    letter-spacing: -0.06em;
+    line-height: 1.2;
+  }
+  .jh .t-h2 {
+    font-size: 54px;
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    line-height: 1.2;
+  }
+  .jh .t-h3 {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1.4;
+  }
+  .jh .t-card-title {
+    font-size: 48px;
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+  }
+  .jh .t-pill {
+    font-size: 48px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+  .jh .t-lead {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.5;
+  }
+  .jh .t-body-lg {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.5;
+  }
+  .jh .t-label {
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
+  }
+  .jh .t-body {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.5;
+  }
+  .jh .t-small {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.5;
+  }
+  .jh .t-xs {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.3;
+  }
+  .jh .section-x {
+    padding-inline: 120px;
+  }
+
+  @media (max-width: 1199.98px) {
+    .jh .t-hero {
+      font-size: 48px;
+    }
+    .jh .t-display {
+      font-size: 77px;
+    }
+    .jh .t-h2 {
+      font-size: 43px;
+    }
+    .jh .t-h3 {
+      font-size: 24px;
+      letter-spacing: -1.25px;
+    }
+    .jh .t-card-title {
+      font-size: 32px;
+      letter-spacing: -1.5px;
+    }
+    .jh .t-lead {
+      font-size: 18px;
+    }
+    .jh .t-body-lg {
+      font-size: 17px;
+    }
+    .jh .section-x {
+      padding-inline: 80px;
+    }
+  }
+
+  @media (max-width: 809.98px) {
+    .jh .t-hero {
+      font-size: 32px;
+      letter-spacing: -2px;
+    }
+    .jh .t-display {
+      font-size: 61px;
+    }
+    .jh .t-h2 {
+      font-size: 35px;
+    }
+    .jh .t-card-title {
+      font-size: 28px;
+    }
+    .jh .t-pill {
+      font-size: 36px;
+    }
+    .jh .t-lead {
+      font-size: 17px;
+    }
+    .jh .t-body-lg {
+      font-size: 18px;
+    }
+    .jh .section-x {
+      padding-inline: 16px;
+    }
+  }
+}
