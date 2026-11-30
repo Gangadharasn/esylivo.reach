@@ -146,6 +146,8 @@ model JobPost {
   matchScore     Int           @default(0)
   // NEW · SENT (emailed) · APPLIED (on the job site) · SKIPPED · FAILED
   status         String        @default("NEW")
+  // Bookmarked by the user (the "Saved" tab).
+  saved          Boolean       @default(false)
   createdAt      DateTime      @default(now())
   applications   Application[]
 

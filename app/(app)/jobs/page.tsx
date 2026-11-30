@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SearchStatus } from "@/components/search-status";
-import { Card, Input, PageHeader } from "@/components/ui";
+import { Input, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { companyInfo } from "@/lib/company";
 import { smtpReady } from "@/lib/outreach";
 import { prisma } from "@/lib/prisma";
 import { formatCredits } from "@/lib/pricing";
@@ -20,6 +21,7 @@ export const metadata: Metadata = { title: "Jobs" };
 const STATUS_TABS = [
   { key: "new", label: "To apply" },
   { key: "sent", label: "Applied" },
+  { key: "saved", label: "Saved" },
   { key: "skipped", label: "Skipped" },
   { key: "all", label: "All" },
 ];
@@ -46,7 +48,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const query = (params.q ?? "").trim();
 
   const statusWhere =
-    status === "new" ? { status: { in: ["NEW", "FAILED"] } } : status === "sent" ? { status: { in: ["SENT", "APPLIED"] } } : status === "skipped" ? { status: "SKIPPED" } : {};
+    status === "new" ? { status: { in: ["NEW", "FAILED"] } } : status === "sent" ? { status: { in: ["SENT", "APPLIED"] } } : status === "skipped" ? { status: "SKIPPED" } : status === "saved" ? { saved: true } : {};
   const hasEmail = { emails: { not: "" } };
   const hasPhone = { phones: { not: "" } };
   const contactWhere =
@@ -161,14 +163,19 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         </form>
       </div>
 
-      <Card className="overflow-hidden">
-        <JobsTable
+      <JobsTable
           canSend={smtpReady(user)}
-          rows={posts.map((p) => ({
+          rows={posts.map((p) => {
+            const emails = p.emails ? p.emails.split(",") : [];
+            const { company, domain, logo } = companyInfo({ ...p, emails });
+            return {
             id: p.id,
             source: p.source,
             url: p.url,
             applyUrl: p.applyUrl,
+            company,
+            companyDomain: domain,
+            logo,
             location: p.location,
             experience: p.experience,
             salary: p.salary,
@@ -176,17 +183,18 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
             authorName: p.authorName,
             authorHeadline: p.authorHeadline,
             authorUrl: p.authorUrl,
-            authorAvatar: p.authorAvatar,
             postedAgo: p.postedAt ? timeAgo(p.postedAt) : "",
+            postedDate: p.postedAt ? p.postedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
             jobTitle: p.jobTitle,
-            emails: p.emails ? p.emails.split(",") : [],
+            emails,
             phones: p.phones ? p.phones.split(",") : [],
             matchedSkills: p.matchedSkills ? p.matchedSkills.split(",") : [],
             matchScore: p.matchScore,
             status: p.status,
-          }))}
+            saved: p.saved,
+            };
+          })}
         />
-      </Card>
       <p className="mt-2 text-xs text-slate-400">
         {posts.length} post{posts.length === 1 ? "" : "s"} shown{posts.length === 300 ? " (first 300)" : ""}.
       </p>

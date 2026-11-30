@@ -116,3 +116,10 @@ export async function writeEmailAction(postId: string) {
   const email = await composeEmail({ ...user, emailBody: "" }, post);
   return email.ai ? { subject: email.subject, body: email.body } : { error: "AI isn't set up, so the standard job-based email is shown." };
 }
+
+/** Bookmarks or un-bookmarks a job. */
+export async function setSavedAction(id: string, saved: boolean) {
+  const user = await requireUser();
+  await prisma.jobPost.updateMany({ where: { id, userId: user.id }, data: { saved } });
+  refresh();
+}
