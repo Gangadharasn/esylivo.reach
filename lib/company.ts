@@ -29,5 +29,7 @@ export function companyInfo(p: { source: string; company: string; authorName: st
     (domain ? titleCase(domain.split(".")[0]) : "") ||
     p.authorName;
   // Job boards give a company logo; LinkedIn gives the poster's photo, which isn't a company logo.
-  return { company, domain, logo: isBoard ? p.authorAvatar : "" };
+  // A LinkedIn post with no company anywhere falls back to the poster's own name: never look that up.
+  const lookup = isBoard || Boolean(p.company) || company !== p.authorName;
+  return { company, domain, logo: isBoard ? p.authorAvatar : "", lookup };
 }

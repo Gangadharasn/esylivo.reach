@@ -7,14 +7,14 @@ import { Button } from "@/components/ui";
 
 import { manageSubscriptionAction, upgradeAction } from "./actions";
 
-export function UpgradeButton({ label }: { label: string }) {
+export function UpgradeButton({ label, className }: { label: string; className?: string }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
     <div>
       <Button
         variant="gradient"
-        className="w-full"
+        className={className ? `w-full ${className}` : "w-full"}
         disabled={pending}
         onClick={() =>
           start(async () => {

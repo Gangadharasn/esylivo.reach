@@ -58,7 +58,7 @@ export function NavLinks({ newCount, admin = false }: { newCount: number; admin?
                   <LinkIcon icon={Icon} className={cn("size-[18px] shrink-0", active ? "text-brand-600" : "text-slate-400 group-hover:text-slate-600")} />
                   <span className="flex-1">{label}</span>
                   {href === "/jobs" && newCount ? (
-                    <span title={`${newCount} jobs to apply to`} className="rounded-full bg-gradient-to-r from-brand-600 to-fuchsia-600 px-2 py-0.5 text-[11px] font-semibold leading-none text-white">
+                    <span title={`${newCount} jobs to apply to`} className="rounded-full bg-gradient-to-r from-brand-600 to-brand-500 px-2 py-0.5 text-[11px] font-semibold leading-none text-white">
                       {newCount > 99 ? "99+" : newCount}
                     </span>
                   ) : null}

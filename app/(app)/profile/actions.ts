@@ -7,7 +7,6 @@ import { importFromLinkedin, importFromPdf, mergeImported } from "@/lib/profile-
 import { toProfile } from "@/lib/profile";
 import { persistProfile } from "@/lib/profile-save";
 import { prisma } from "@/lib/prisma";
-import { templateById } from "@/lib/resume-templates";
 import { fieldErrors, type ProfileInput } from "@/lib/validators";
 
 export async function saveProfileAction(input: ProfileInput) {
@@ -16,12 +15,6 @@ export async function saveProfileAction(input: ProfileInput) {
   if (!result.ok) return { errors: fieldErrors(result.error) };
   revalidatePath("/", "layout");
   return { ok: true as const };
-}
-
-export async function saveTemplateAction(id: string) {
-  const user = await requireUser();
-  await prisma.user.update({ where: { id: user.id }, data: { resumeTemplate: templateById(id).id } });
-  revalidatePath("/resume");
 }
 
 export type ImportResult = { ok: true; summary: string } | { ok: false; error: string };

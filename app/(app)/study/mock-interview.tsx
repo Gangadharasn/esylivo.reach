@@ -159,7 +159,7 @@ export function MockInterview({
     return (
       <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
         <Card className="overflow-hidden">
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#1e1b4b] via-brand-700 to-fuchsia-600 p-6 text-white">
+          <div className="relative overflow-hidden bg-gradient-to-br from-black via-neutral-950 to-brand-800 p-6 text-white">
             <Sparkles className="absolute -right-4 -top-4 size-28 text-white/10" />
             <p className="text-sm text-brand-100">Practice makes it easy</p>
             <h2 className="mt-1 text-xl font-semibold sm:text-2xl">Mock interview</h2>
@@ -265,7 +265,7 @@ export function MockInterview({
     const weak = results.filter((r) => r.score < 60);
     return (
       <Card className="mx-auto max-w-3xl overflow-hidden">
-        <div className="flex flex-col items-center gap-3 bg-gradient-to-br from-[#1e1b4b] via-brand-700 to-fuchsia-600 px-6 py-8 text-center text-white">
+        <div className="flex flex-col items-center gap-3 bg-gradient-to-br from-black via-neutral-950 to-brand-800 px-6 py-8 text-center text-white">
           <Trophy className="size-10 text-amber-300" />
           <p className="text-sm text-brand-100">Interview complete</p>
           <p className="text-5xl font-bold tabular-nums">{total}</p>
@@ -319,8 +319,8 @@ export function MockInterview({
       </div>
 
       <Card className="overflow-hidden">
-        <div className="flex items-start gap-3 bg-gradient-to-r from-brand-50 to-fuchsia-50 p-5">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-600 to-fuchsia-600 text-sm font-semibold text-white shadow">
+        <div className="flex items-start gap-3 bg-gradient-to-r from-brand-50 to-amber-50 p-5">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-600 to-brand-500 text-sm font-semibold text-white shadow">
             AI
           </span>
           <div className="min-w-0 flex-1">

@@ -96,7 +96,7 @@ function Bar() {
       style={{ opacity: visible ? 1 : 0 }}
     >
       <div
-        className="h-full rounded-r-full bg-gradient-to-r from-brand-500 via-fuchsia-500 to-pink-500 shadow-[0_0_10px_rgb(168_85_247/0.7)] transition-[width] duration-200 ease-out"
+        className="h-full rounded-r-full bg-gradient-to-r from-brand-600 via-brand-500 to-amber-400 shadow-[0_0_10px_rgb(252_120_25/0.7)] transition-[width] duration-200 ease-out"
         style={{ width: `${progress}%` }}
       />
     </div>

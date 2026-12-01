@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -33,12 +33,38 @@ const initials = (name: string) =>
 
 /**
  * Company logo: the listing's own logo, else the icon of the company's website (from the
- * recruiter's work email), else a coloured initials tile. Broken images fall through to the next.
+ * recruiter's work email, or found by company name), else a coloured initials tile. Broken images fall through to the next.
  */
-export function CompanyLogo({ name, src, domain, size = 48, className }: { name: string; src?: string; domain?: string; size?: number; className?: string }) {
-  const sources = [src, domain ? `https://icons.duckduckgo.com/ip3/${domain}.ico` : ""].filter(Boolean) as string[];
+export function CompanyLogo({
+  name,
+  src,
+  domain,
+  lookup = true,
+  size = 48,
+  className,
+}: {
+  name: string;
+  src?: string;
+  domain?: string;
+  /** Find the logo by company name when nothing else gives one (off for a person's name). */
+  lookup?: boolean;
+  size?: number;
+  className?: string;
+}) {
+  const sources = [
+    src,
+    domain ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128` : "",
+    // Looks the company up by name (app/api/logo) when the listing gives no logo or website.
+    lookup && name && name !== "Company" ? `/api/logo?v=3&name=${encodeURIComponent(name)}` : "",
+  ].filter(Boolean) as string[];
   const [index, setIndex] = useState(0);
   const current = sources[index];
+  const imgRef = useRef<HTMLImageElement>(null);
+  // An image that failed before the page became interactive never fired onError: check once mounted.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img?.complete && img.naturalWidth === 0) setIndex((i) => i + 1);
+  }, [index]);
 
   return (
     <span
@@ -48,6 +74,7 @@ export function CompanyLogo({ name, src, domain, size = 48, className }: { name:
       {current ? (
         // eslint-disable-next-line @next/next/no-img-element -- logos come from many hosts
         <img
+          ref={imgRef}
           src={current}
           alt=""
           width={size}

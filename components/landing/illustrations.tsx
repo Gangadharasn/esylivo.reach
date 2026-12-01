@@ -9,7 +9,7 @@ const SITES = [
   { name: "LinkedIn", dot: "bg-sky-500" },
   { name: "Naukri", dot: "bg-blue-600" },
   { name: "Indeed", dot: "bg-indigo-500" },
-  { name: "Foundit", dot: "bg-fuchsia-500" },
+  { name: "Foundit", dot: "bg-brand-500" },
 ];
 
 function Frame({ className, children }: { className?: string; children: React.ReactNode }) {
@@ -17,7 +17,7 @@ function Frame({ className, children }: { className?: string; children: React.Re
     <div
       aria-hidden="true"
       className={cn(
-        "relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-brand-50 via-white to-fuchsia-50 p-6 ring-1 ring-brand-100 sm:p-8",
+        "relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-brand-50 via-white to-amber-50 p-6 ring-1 ring-brand-100 sm:p-8",
         className,
       )}
     >
@@ -34,7 +34,7 @@ function MatchRing({ value, size = 88 }: { value: number; size?: number }) {
     <svg width={size} height={size} viewBox="0 0 80 80" className="-rotate-90">
       <defs>
         <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#6938ef" />
+          <stop offset="0" stopColor="#ea580c" />
           <stop offset="1" stopColor="#d946ef" />
         </linearGradient>
       </defs>
@@ -96,12 +96,12 @@ export function ContactsIllustration() {
           <p className="mt-3 text-[13px] leading-relaxed text-slate-600">
             We&apos;re hiring a <b className="text-slate-800">Senior React Developer</b> (4–7 yrs) in Bengaluru! Send your CV to{" "}
             <mark className="rounded bg-brand-100 px-1 font-semibold text-brand-800">priya@techcorp.example</mark> or WhatsApp{" "}
-            <mark className="rounded bg-fuchsia-100 px-1 font-semibold text-fuchsia-800">+91 98765 43210</mark>
+            <mark className="rounded bg-brand-100 px-1 font-semibold text-brand-800">+91 98765 43210</mark>
           </p>
         </div>
 
         <div className="flex justify-center">
-          <span className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-brand-600 to-fuchsia-600 px-3 py-1 text-[11px] font-semibold text-white shadow-glow">
+          <span className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 px-3 py-1 text-[11px] font-semibold text-white shadow-glow">
             <Sparkles className="size-3.5" /> Contacts extracted
           </span>
         </div>
@@ -109,7 +109,7 @@ export function ContactsIllustration() {
         <div className="grid grid-cols-2 gap-3">
           {[
             { icon: Mail, label: "Email", value: "priya@techcorp.example", tone: "text-brand-600 bg-brand-50" },
-            { icon: Phone, label: "Mobile", value: "+91 98765 43210", tone: "text-fuchsia-600 bg-fuchsia-50" },
+            { icon: Phone, label: "Mobile", value: "+91 98765 43210", tone: "text-brand-600 bg-brand-50" },
             { icon: Briefcase, label: "Experience", value: "4–7 years", tone: "text-sky-600 bg-sky-50" },
             { icon: MapPin, label: "Location", value: "Bengaluru", tone: "text-emerald-600 bg-emerald-50" },
           ].map(({ icon: Icon, label, value, tone }) => (
@@ -209,7 +209,7 @@ export function SendIllustration() {
           </div>
           <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3">
             <span className="text-[11px] text-slate-400">From your own Gmail</span>
-            <span className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-brand-600 to-fuchsia-600 px-3 py-1.5 text-xs font-semibold text-white shadow-glow">
+            <span className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-3 py-1.5 text-xs font-semibold text-white shadow-glow">
               <Send className="size-3.5" /> Send
             </span>
           </div>
@@ -236,7 +236,7 @@ const ROWS = [
 export function HeroMockup() {
   return (
     <div aria-hidden="true" className="relative">
-      <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-r from-brand-600/40 via-fuchsia-500/30 to-pink-500/30 blur-2xl" />
+      <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-r from-brand-600/40 via-brand-400/30 to-amber-400/30 blur-2xl" />
       <div className="relative overflow-hidden rounded-2xl bg-white text-left shadow-2xl shadow-black/40 ring-1 ring-white/20">
         <div className="flex items-center gap-1.5 border-b border-slate-100 bg-slate-50/80 px-4 py-3">
           <span className="size-2.5 rounded-full bg-red-300" />
@@ -262,7 +262,7 @@ export function HeroMockup() {
                 <p className="text-sm font-bold text-slate-900">Jobs for you</p>
                 <p className="text-[11px] text-slate-500">48 found · 31 with recruiter email</p>
               </div>
-              <span className="flex items-center gap-1 rounded-lg bg-gradient-to-r from-brand-600 to-fuchsia-600 px-2.5 py-1.5 text-[11px] font-semibold text-white">
+              <span className="flex items-center gap-1 rounded-lg bg-gradient-to-r from-brand-600 to-brand-500 px-2.5 py-1.5 text-[11px] font-semibold text-white">
                 <Send className="size-3" /> Apply to 3
               </span>
             </div>
@@ -284,7 +284,7 @@ export function HeroMockup() {
                   >
                     {i < 3 ? <CheckCircle2 className="size-3" /> : null}
                   </span>
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-fuchsia-100 text-[10px] font-bold text-brand-700">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-amber-100 text-[10px] font-bold text-brand-700">
                     {r.initials}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -352,7 +352,7 @@ export function AtsMockup() {
                 <span>{v}%</span>
               </div>
               <div className="mt-0.5 h-1.5 rounded-full bg-slate-100">
-                <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-fuchsia-500" style={{ width: `${v}%` }} />
+                <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-500" style={{ width: `${v}%` }} />
               </div>
             </div>
           ))}

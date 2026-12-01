@@ -4,13 +4,13 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = {
-  primary: "bg-brand-600 text-white hover:bg-brand-700 shadow-sm shadow-brand-600/20",
+  primary: "bg-ink text-white hover:bg-neutral-800 shadow-sm",
   secondary: "bg-white text-slate-800 border border-slate-200 shadow-xs hover:bg-slate-50 hover:border-slate-300",
   ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
   danger: "bg-white text-red-600 border border-red-200 hover:bg-red-50",
   success: "bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm",
   gradient:
-    "bg-gradient-to-r from-brand-600 via-brand-600 to-fuchsia-600 text-white shadow-lg shadow-brand-600/25 hover:shadow-brand-600/40 hover:brightness-110",
+    "bg-brand-600 text-white shadow-lg shadow-brand-600/25 hover:bg-brand-700 hover:shadow-brand-600/40",
 };
 
 export type ButtonVariant = keyof typeof buttonVariants;
@@ -18,7 +18,7 @@ export type ButtonVariant = keyof typeof buttonVariants;
 export function buttonClass(variant: ButtonVariant = "primary", className?: string) {
   return cn(
     "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all active:scale-[0.98]",
-    "disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500",
+    "disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
     buttonVariants[variant],
     className,
   );

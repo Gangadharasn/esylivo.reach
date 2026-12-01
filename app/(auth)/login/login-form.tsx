@@ -3,43 +3,46 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
-import { GoogleButton, OrDivider } from "@/components/google-button";
+import { AuthHeading, authSocialClass, authSubmitClass, FieldBox, OrSeparator, PasswordBox } from "@/components/auth/sign-in";
+import { GoogleButton } from "@/components/google-button";
 import { SubmitButton } from "@/components/submit-button";
-import { Field, FormError, Input } from "@/components/ui";
+import { FormError } from "@/components/ui";
 
 import { login } from "../actions";
 
 export function LoginForm({ next, google, notice }: { next: string; google: string | null; notice: string | null }) {
   const [state, action] = useActionState(login, undefined);
   return (
-    <form action={action} className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Welcome back</h1>
-        <p className="mt-1 text-sm text-slate-500">Log in to see new hiring posts that match you.</p>
-      </div>
+    <div>
+      <AuthHeading title="Welcome back" description="Log in to see new hiring posts that match you." />
+
       {google ? (
         <>
-          <GoogleButton href={google} />
-          <OrDivider />
+          <div className="animate-element animate-delay-300 mt-10">
+            <GoogleButton href={google} className={authSocialClass} />
+          </div>
+          <OrSeparator delay="animate-delay-300 my-8" />
         </>
       ) : null}
-      <FormError message={state?.errors?.form ?? notice ?? undefined} />
-      <input type="hidden" name="next" value={next} />
-      <Field label="Email" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state?.values?.email} />
-      </Field>
-      <Field label="Password" htmlFor="password">
-        <Input id="password" name="password" type="password" autoComplete="current-password" required />
-      </Field>
-      <SubmitButton className="w-full" pendingText="Logging in…">
-        Log in
-      </SubmitButton>
-      <p className="text-center text-sm text-slate-500">
+
+      <form action={action} className={google ? "space-y-5" : "mt-10 space-y-5"}>
+        <FormError message={state?.errors?.form ?? notice ?? undefined} />
+        <input type="hidden" name="next" value={next} />
+        <FieldBox label="Email" name="email" type="email" autoComplete="email" required defaultValue={state?.values?.email} delay="animate-delay-400" />
+        <PasswordBox label="Password" name="password" autoComplete="current-password" required delay="animate-delay-500" />
+        <div className="animate-element animate-delay-600 pt-4">
+          <SubmitButton className={authSubmitClass} pendingText="Logging in…">
+            Log in
+          </SubmitButton>
+        </div>
+      </form>
+
+      <p className="animate-element animate-delay-700 mt-8 text-center text-[15px] text-black/50">
         New here?{" "}
-        <Link href="/register" className="font-medium text-brand-600 hover:underline">
+        <Link href="/register" className="font-medium text-black underline underline-offset-2">
           Create an account
         </Link>
       </p>
-    </form>
+    </div>
   );
 }
