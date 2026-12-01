@@ -1,8 +1,9 @@
-import { ArrowRight, CheckCircle2, FileText, MapPin } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileText, FileUp, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Avatar } from "@/components/badges";
+import { ProfileImport } from "@/components/profile-import";
 import { requireUser } from "@/lib/auth";
 import { profileGaps, toProfile } from "@/lib/profile";
 
@@ -13,9 +14,9 @@ export const metadata: Metadata = { title: "Profile" };
 // profileGaps checks these five things; the meter shows how many are done.
 const CHECKS = 5;
 
-export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ welcome?: string; imported?: string }> }) {
   const user = await requireUser();
-  const { welcome } = await searchParams;
+  const { welcome, imported } = await searchParams;
   const profile = toProfile(user);
   const gaps = profileGaps(profile);
   const pct = Math.round(((CHECKS - gaps.length) / CHECKS) * 100);
@@ -73,6 +74,29 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </div>
         </div>
       </section>
+
+      {/* Imports come from the first-login popup or the panel below; the editor shows what came through. */}
+      {imported ? (
+        <p className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          <strong>Imported.</strong> Check each section below, fix anything that came through wrong, add your CTC under{" "}
+          <strong>For recruiters</strong> if you like, and save.
+        </p>
+      ) : null}
+
+      <details className="group mb-6" open={gaps.length >= 3 && !imported}>
+        <summary className="list-none [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-card ring-1 ring-slate-200 hover:bg-slate-50">
+            <FileUp className="size-4 text-brand-600" /> Import from resume or LinkedIn
+          </span>
+        </summary>
+        <section className="mt-3 rounded-2xl bg-white shadow-card ring-1 ring-slate-200">
+          <div className="border-b border-slate-100 px-5 py-4">
+            <h2 className="font-semibold tracking-tight text-slate-900">Import your details</h2>
+            <p className="mt-0.5 text-sm text-slate-500">Fills in the sections below. You can edit everything before saving.</p>
+          </div>
+          <ProfileImport variant="inline" />
+        </section>
+      </details>
 
       <ProfileEditor initial={profile} />
     </>

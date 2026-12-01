@@ -7,7 +7,6 @@ import { googleConfigured } from "@/lib/google";
 import { formatCredits } from "@/lib/pricing";
 import { searchCostEstimate, searchKeywords } from "@/lib/search";
 import { parseSources } from "@/lib/sources";
-import { DEFAULT_BODY, DEFAULT_SUBJECT } from "@/lib/templates";
 
 import { SettingsForm } from "./settings-form";
 
@@ -54,10 +53,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           smtpUser: user.smtpUser,
           hasSmtpPass: Boolean(user.smtpPass),
           fromName: user.fromName,
-          emailSubject: user.emailSubject,
-          emailBody: user.emailBody,
-          defaultSubject: DEFAULT_SUBJECT,
-          defaultBody: DEFAULT_BODY,
           dailyLimit: user.dailyLimit,
           minMatch: user.minMatch,
           autoSend: user.autoSend,

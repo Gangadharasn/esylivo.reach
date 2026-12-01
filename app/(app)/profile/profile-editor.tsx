@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Award, Briefcase, CheckCircle2, FileText, FolderGit2, GraduationCap, Loader2, Plus, Save, Sparkles, Trash2, UserRound, Wrench, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Award, Briefcase, CheckCircle2, FileText, FolderGit2, GraduationCap, IndianRupee, Loader2, Plus, Save, Sparkles, Trash2, UserRound, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -28,6 +28,9 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
     yearsExperience: initial.yearsExperience,
     skills: initial.skills,
     certifications: initial.certifications,
+    currentCtc: initial.currentCtc ?? "",
+    expectedCtc: initial.expectedCtc ?? "",
+    noticePeriod: initial.noticePeriod ?? "",
     experience: initial.experience.length ? initial.experience : [blankExperience],
     education: initial.education.length ? initial.education : [blankEducation],
     projects: initial.projects,
@@ -150,6 +153,27 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
       </Card>
       ) : null}
 
+      {show("recruiters") ? (
+      <Card id="recruiters">
+        <CardHeader
+          title="For recruiters"
+          description="Listed point by point in your application emails when filled in. Leave empty to keep them private."
+          action={<IndianRupee className="size-5 text-brand-500" />}
+        />
+        <div className="grid gap-4 p-5 sm:grid-cols-3">
+          <Field label="Current CTC" htmlFor="currentCtc">
+            <Input id="currentCtc" value={p.currentCtc} onChange={(e) => set("currentCtc", e.target.value)} placeholder="e.g. 12 LPA" />
+          </Field>
+          <Field label="Expected CTC" htmlFor="expectedCtc">
+            <Input id="expectedCtc" value={p.expectedCtc} onChange={(e) => set("expectedCtc", e.target.value)} placeholder="e.g. 18 LPA" />
+          </Field>
+          <Field label="Notice period" htmlFor="noticePeriod">
+            <Input id="noticePeriod" value={p.noticePeriod} onChange={(e) => set("noticePeriod", e.target.value)} placeholder="e.g. 30 days / Immediate" />
+          </Field>
+        </div>
+      </Card>
+      ) : null}
+
       {show("skills") ? (
       <Card id="skills">
         <CardHeader
@@ -246,6 +270,7 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
 
 const SECTIONS = [
   { id: "about", label: "About you", icon: UserRound },
+  { id: "recruiters", label: "For recruiters", icon: IndianRupee },
   { id: "skills", label: "Skills", icon: Wrench },
   { id: "experience", label: "Experience", icon: Briefcase },
   { id: "education", label: "Education", icon: GraduationCap },
@@ -259,6 +284,7 @@ type SectionId = (typeof SECTIONS)[number]["id"];
 function sectionDone(p: ProfileInput): Record<SectionId, boolean> {
   return {
     about: Boolean(p.name && p.headline && p.phone),
+    recruiters: Boolean(p.expectedCtc || p.noticePeriod),
     skills: p.skills.length >= 3,
     experience: p.experience.some((e) => e.role || e.company),
     education: p.education.some((e) => e.degree || e.school),

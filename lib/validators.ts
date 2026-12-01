@@ -34,6 +34,9 @@ export const profileSchema = z.object({
   yearsExperience: z.coerce.number().int().min(0).max(60).default(0),
   skills: z.array(z.string().trim().max(60)).max(80),
   certifications: z.array(z.string().trim().max(200)).max(30),
+  currentCtc: text(40),
+  expectedCtc: text(40),
+  noticePeriod: text(40),
   experience: z
     .array(
       z.object({
@@ -57,11 +60,15 @@ export const settingsSchema = z.object({
   smtpUser: z.string().trim().max(200),
   smtpPass: z.string().max(200).optional(),
   fromName: z.string().trim().max(100),
-  emailSubject: z.string().trim().max(200),
-  emailBody: z.string().trim().max(5000),
   dailyLimit: z.coerce.number().int().min(1, "At least 1").max(100, "Keep it at 100 or fewer to protect your email account"),
   minMatch: z.coerce.number().int().min(0).max(100),
   autoSend: z.literal("on").optional().transform(Boolean),
+});
+
+// The application email template (its own "Email setup" page).
+export const emailTemplateSchema = z.object({
+  emailSubject: z.string().trim().max(200),
+  emailBody: z.string().trim().max(5000),
 });
 
 /** First error message per field, for showing under form inputs. */

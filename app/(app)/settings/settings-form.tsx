@@ -6,7 +6,7 @@ import { useActionState, useState, useTransition } from "react";
 import { GoogleButton } from "@/components/google-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Button, Card, CardHeader, Field, FormError, Input, Textarea } from "@/components/ui";
-import { EMAIL_VARIABLES } from "@/lib/templates";
+import Link from "next/link";
 
 import { disconnectGmailAction, saveSettingsAction, testEmailAction } from "./actions";
 
@@ -19,10 +19,6 @@ type Values = {
   smtpUser: string;
   hasSmtpPass: boolean;
   fromName: string;
-  emailSubject: string;
-  emailBody: string;
-  defaultSubject: string;
-  defaultBody: string;
   dailyLimit: number;
   minMatch: number;
   autoSend: boolean;
@@ -119,17 +115,16 @@ export function SettingsForm({ v }: { v: Values }) {
         </div>
       </details>
 
-      <Card>
-        <CardHeader title="Application email" description="Leave empty to use the default shown as the placeholder." action={<Mail className="size-5 text-brand-500" />} />
-        <div className="space-y-4 p-5">
-          <Field label="Subject" htmlFor="emailSubject">
-            <Input id="emailSubject" name="emailSubject" defaultValue={v.emailSubject} placeholder={v.defaultSubject} />
-          </Field>
-          <Field label="Message" htmlFor="emailBody" hint={`Placeholders: ${EMAIL_VARIABLES.join(" ")}`}>
-            <Textarea id="emailBody" name="emailBody" defaultValue={v.emailBody} placeholder={v.defaultBody} className="min-h-72" />
-          </Field>
-        </div>
-      </Card>
+      <Link
+        href="/email-setup"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-card hover:border-brand-200"
+      >
+        <span>
+          <span className="block font-semibold tracking-tight text-slate-900">Application email</span>
+          <span className="block text-sm text-slate-500">The subject and message recruiters receive now live in Email setup.</span>
+        </span>
+        <span className="text-sm font-semibold text-brand-600">Open →</span>
+      </Link>
 
       <Card id="autopilot">
         <CardHeader title="Auto-apply" description="Let Esylivo JobHunt apply for you." action={<Zap className="size-5 text-brand-500" />} />

@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { Logo } from "@/components/logo";
 import { BottomNav, UserMenu } from "@/components/mobile-nav";
 import { NavLinks } from "@/components/nav-links";
+import { ProfileImport } from "@/components/profile-import";
 import { isAdmin } from "@/lib/admin";
 import { requireUser } from "@/lib/auth";
 import { formatCredits } from "@/lib/pricing";
@@ -78,6 +79,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
 
       <BottomNav newCount={newCount} />
+
+      {/* First login: offer to import a resume or LinkedIn profile, or fill in manually. */}
+      {!user.onboardedAt && !user.headline && !user.skills && user.experience === "[]" ? <ProfileImport variant="modal" /> : null}
     </div>
   );
 }

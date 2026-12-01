@@ -18,7 +18,7 @@ export default async function ResumePage() {
     <>
       <PageHeader
         title="Resume"
-        description="Pick a look for your resume. Every application gets a copy built from your profile and tailored to the job description."
+        description="Pick a design. For every job, your resume is rebuilt in this design with the skills and experience that job asks for first."
         action={
           <Link href="/profile" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
             Edit profile <ArrowRight className="size-4" />
