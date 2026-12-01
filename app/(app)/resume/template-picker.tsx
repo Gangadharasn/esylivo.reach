@@ -3,6 +3,7 @@
 import { Check, Download, ExternalLink, Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 
+import { PdfPages } from "@/components/pdf-pages";
 import { RESUME_TEMPLATES, type ResumeTemplate, type ResumeTemplateId } from "@/lib/resume-templates";
 import { cn } from "@/lib/utils";
 
@@ -11,7 +12,6 @@ import { saveTemplateAction } from "./actions";
 /** Template list on the left, live PDF of the user's own resume in the chosen template on the right. */
 export function ResumeStudio({ current }: { current: string }) {
   const [selected, setSelected] = useState(current);
-  const [loading, setLoading] = useState(true);
   const [saving, start] = useTransition();
   const active = RESUME_TEMPLATES.find((t) => t.id === selected) ?? RESUME_TEMPLATES[0];
   const pdfUrl = `/api/jobs/general/resume?template=${active.id}`;
@@ -19,7 +19,6 @@ export function ResumeStudio({ current }: { current: string }) {
   const choose = (id: ResumeTemplateId) => {
     if (id === selected) return;
     setSelected(id);
-    setLoading(true);
     start(() => saveTemplateAction(id));
   };
 
@@ -81,19 +80,9 @@ export function ResumeStudio({ current }: { current: string }) {
               </a>
             </div>
           </div>
-          <div className="relative h-[70vh] min-h-[480px] bg-slate-100 lg:h-[calc(100dvh-12rem)]">
-            {loading ? (
-              <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-slate-500">
-                <Loader2 className="size-4 animate-spin" /> Building your resume…
-              </div>
-            ) : null}
-            <iframe
-              key={active.id}
-              src={`${pdfUrl}#toolbar=0&navpanes=0&view=FitH`}
-              title={`Your resume in the ${active.name} template`}
-              onLoad={() => setLoading(false)}
-              className={cn("size-full transition-opacity", loading ? "opacity-0" : "opacity-100")}
-            />
+          {/* Drawn page by page, so it also works on phones (which can't show a PDF inside a page). */}
+          <div className="bg-slate-100 p-3 sm:p-4 lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto">
+            <PdfPages key={active.id} url={pdfUrl} />
           </div>
         </div>
       </section>
