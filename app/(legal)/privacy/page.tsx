@@ -36,8 +36,8 @@ export default function PrivacyPage() {
           <strong>Gmail access (only if you connect it):</strong> an access token that lets us send email from your Gmail. See “Google user data” below.
         </li>
         <li>
-          <strong>Billing:</strong> your plan, credit balance and payment status. Card and payment details are handled by our payment provider, Lemon
-          Squeezy; we never see your card number.
+          <strong>Billing:</strong> your plan, credit balance and payment status. Card, UPI and payment details are handled by our payment provider,
+          Dodo Payments; we never see your card number.
         </li>
         <li>
           <strong>Usage:</strong> when you sign in, the searches you run, and basic technical logs used to keep the service secure and working.
@@ -100,7 +100,7 @@ export default function PrivacyPage() {
           <strong>Google</strong>, for sign-in and to send email through your Gmail.
         </li>
         <li>
-          <strong>Lemon Squeezy</strong>, for payments.
+          <strong>Dodo Payments</strong>, for payments.
         </li>
         <li>
           <strong>An AI provider</strong>, only if AI features are enabled. It receives your profile and the job description to write a resume summary or

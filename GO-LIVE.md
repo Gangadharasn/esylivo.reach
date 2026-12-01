@@ -44,6 +44,7 @@ In [Google Cloud Console](https://console.cloud.google.com):
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | from step 2 |
 | `ADMIN_EMAILS` | `esylivo@gmail.com` |
 | `SKIP_PAYMENT_GATEWAY` | `false` |
+| `DODO_ENVIRONMENT`, `DODO_API_KEY`, `DODO_PRODUCT_ID`, `DODO_WEBHOOK_SECRET` | from step 5 |
 | `CREDIT_MARKUP`, `FREE_CREDIT_USD`, `PRO_PRICE_USD` | `2`, `2`, `10` (or your prices) |
 | `REFERRAL_REWARD_USD`, `REFERRAL_FRIEND_BONUS_USD` | `10`, `0` |
 | `SEARCH_CACHE_HOURS`, `CACHED_SEARCH_CHARGE_PCT` | `12`, `100` |
@@ -57,12 +58,16 @@ In [Google Cloud Console](https://console.cloud.google.com):
 
 - [ ] Top up the account and set a **monthly usage limit** (Billing → Limits) so a bug can't run up a bill. The admin portal shows usage against this limit.
 
-## 5. Payments (Lemon Squeezy)
+## 5. Payments (Dodo Payments)
 
-- [ ] Create a subscription product at `PRO_PRICE_USD`/month; copy its **variant ID**.
-- [ ] Webhook: URL `https://<your-domain>/api/billing/webhook`, events `subscription_*` and `subscription_payment_success`; choose a signing secret.
-- [ ] Set `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_PRO`, `LEMONSQUEEZY_WEBHOOK_SECRET`.
-- [ ] Make one real test purchase. Check that the plan shows Pro, the credit arrives and, for a referred account, the referrer gets their $10.
+Do this first in **Test mode** (toggle top-right in the Dodo dashboard), then repeat in **Live mode**.
+
+- [ ] **Products → Create product → Subscription**: name "Esylivo JobHunt Pro", price `PRO_PRICE_USD` (USD), payment frequency **every 1 month**, subscription period **long (e.g. 10 years)** so it keeps renewing. Copy the product ID (`pdt_...`) → `DODO_PRODUCT_ID`.
+- [ ] **Developer → API Keys** → create a key → `DODO_API_KEY`. Set `DODO_ENVIRONMENT` to `test_mode` or `live_mode` to match the key.
+- [ ] **Developer → Webhooks → Add endpoint**: `https://<your-domain>/api/billing/webhook`, events **payment.succeeded** and all **subscription.*** events. Copy the signing secret (`whsec_...`) → `DODO_WEBHOOK_SECRET`.
+- [ ] **Business settings**: add your business details, the support email, and the Privacy/Terms links. Live mode needs Dodo's business verification (KYC) to be approved.
+- [ ] Set `SKIP_PAYMENT_GATEWAY="false"` and redeploy.
+- [ ] Test purchase in test mode (Dodo's test card is shown on their checkout page): the plan shows **Pro**, **$10 credit** appears in Billing, **Manage subscription** opens Dodo's portal, and for a referred account the referrer gets their $10. Then switch to live keys.
 
 ## 6. Admin access
 
@@ -73,5 +78,5 @@ In [Google Cloud Console](https://console.cloud.google.com):
 
 - [ ] Sign up a fresh Google account → profile → keywords → first search runs → open a job → **Send application** → check it arrives with the PDF.
 - [ ] Open an invite link `/r/<code>` in a private window → sign up → see the friend on **Refer & earn**.
-- [ ] Add **Privacy policy** and **Terms** pages. Google verification and Lemon Squeezy both require them. Say that you only *send* email via Gmail and never read it.
+- [ ] Add **Privacy policy** and **Terms** pages. Google verification and Dodo Payments both require them. Say that you only *send* email via Gmail and never read it.
 - [ ] Delete or rename the demo account if you don't want it public (`demo@esylivo.com / demo1234`).

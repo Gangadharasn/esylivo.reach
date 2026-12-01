@@ -12,7 +12,7 @@ datasource db {
 // strings. Shapes live in lib/profile.ts.
 //
 // MongoDB unique indexes allow only ONE document with a null/missing value, so no optional
-// field here is @unique: lsSubscriptionId is a plain index and CreditTransaction.reference
+// field here is @unique: subscriptionId is a plain index and CreditTransaction.reference
 // is always set (lib/credits.ts fills a random one when there is no idempotency key).
 model User {
   id           String   @id @default(cuid()) @map("_id")
@@ -90,12 +90,13 @@ model User {
   creditMicros     Int       @default(0)
   // FREE · PRO
   plan             String    @default("FREE")
-  // Lemon Squeezy subscription state for PRO: active · past_due · cancelled · expired
+  // Dodo Payments subscription state for PRO: active · past_due · cancelled · expired …
   planStatus       String    @default("")
   planRenewsAt     DateTime?
-  lsSubscriptionId String?
-  lsCustomerId     String?
-  lsUpdatedAt      DateTime?
+  subscriptionId        String?
+  customerId            String?
+  // Timestamp of the last subscription webhook applied, so older ones arriving late are ignored.
+  subscriptionUpdatedAt DateTime?
 
   // Email account (password is encrypted with SESSION_SECRET)
   smtpHost   String  @default("smtp.gmail.com")
@@ -119,7 +120,8 @@ model User {
   mocks        MockInterview[]
   searchLogs   SearchLog[]
 
-  @@index([lsSubscriptionId])
+  @@index([subscriptionId])
+  @@index([customerId])
   @@index([googleId])
   @@index([referralCode])
   @@index([referredById])
