@@ -6,11 +6,19 @@ import { after } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { composeEmail, sendApplication } from "@/lib/outreach";
 import { prisma } from "@/lib/prisma";
-import { affordableResults, claimSearch, runSearch, searchAvailable } from "@/lib/search";
+import { formatCredits } from "@/lib/pricing";
+import { affordableResults, claimSearch, runSearch, searchAvailable, searchCostEstimate } from "@/lib/search";
 import { parseSources } from "@/lib/sources";
 import { fieldErrors, preferencesSchema } from "@/lib/validators";
 
-export type PreferencesState = { errors?: Record<string, string>; saved?: boolean } | undefined;
+export type PreferencesState =
+  | {
+      errors?: Record<string, string>;
+      saved?: boolean;
+      /** What happened to the search started on save: running now, or why it couldn't start. */
+      search?: { started: true } | { started: false; reason: string };
+    }
+  | undefined;
 
 function refresh() {
   revalidatePath("/jobs");
@@ -22,7 +30,11 @@ function refresh() {
 async function startSearch(userId: string) {
   if (!searchAvailable()) return { error: "Job search is temporarily unavailable. Please try again later." };
   const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user || !affordableResults(user)) return { error: "You're out of credits. Upgrade to Pro to keep searching." };
+  if (!user || !affordableResults(user)) {
+    return {
+      error: `Not enough credit for a search with these settings (up to ${formatCredits(searchCostEstimate(user ?? ({} as never)))}; you have ${formatCredits(user?.creditMicros ?? 0)}). Choose fewer sites or keywords, or add credit.`,
+    };
+  }
   if (!(await claimSearch(userId))) return { error: "A search is already running." };
   after(() => runSearch(userId));
   refresh();
@@ -45,9 +57,12 @@ export async function savePreferencesAction(_: PreferencesState, formData: FormD
     where: { id: user.id },
     data: { ...rest, jobKeywords: jobKeywords.join("\n"), jobSources: sources.join(",") },
   });
-  // Search straight away with the new preferences.
-  await startSearch(user.id);
-  return { saved: true };
+  // Show the saved values everywhere, even if the search can't start (the form resets to them).
+  refresh();
+  revalidatePath("/settings");
+  // Search straight away with the new preferences, and say if that didn't happen.
+  const result = await startSearch(user.id);
+  return { saved: true, search: "error" in result && result.error ? { started: false, reason: result.error } : { started: true } };
 }
 
 export async function sendAction(postId: string, input: { to?: string; subject?: string; body?: string } = {}) {

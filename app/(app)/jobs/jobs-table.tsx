@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, Check, ExternalLink, Loader2, Mail, Phone, Send, SkipForward, Trash2, Undo2 } from "lucide-react";
+import { Bookmark, Check, ExternalLink, Loader2, Mail, Phone, Send, SkipForward, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 
@@ -13,6 +13,7 @@ import { sourceLabel } from "@/lib/sources";
 import { cn } from "@/lib/utils";
 
 import { bulkSendAction, deletePostsAction, markAppliedOnSiteAction, sendAction, setSavedAction, setStatusAction } from "./actions";
+import { OPEN_SEARCH_SETTINGS } from "./search-drawer";
 
 export type JobRow = {
   id: string;
@@ -101,7 +102,14 @@ export function JobsTable({ rows, canSend }: { rows: JobRow[]; canSend: boolean 
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center">
         <p className="font-semibold text-slate-900">No jobs here yet</p>
-        <p className="mt-1 text-sm text-slate-500">New jobs appear here after each search. Try changing the filters.</p>
+        <p className="mt-1 text-sm text-slate-500">New jobs appear here after each search. Set what to look for, or try changing the filters.</p>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH_SETTINGS))}
+          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
+        >
+          <SlidersHorizontal className="size-4" /> Set up job search
+        </button>
       </div>
     );
   }

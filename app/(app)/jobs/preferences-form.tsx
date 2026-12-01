@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Input, Select, Textarea } from "@/components/ui";
@@ -33,14 +33,20 @@ export function PreferencesForm({
   openByDefault = false,
   section = false,
   bare = false,
+  onSearchStarted,
 }: {
   p: Prefs;
   openByDefault?: boolean;
   section?: boolean;
   bare?: boolean;
+  /** Called once a save has started a search (the drawer closes so the progress bar shows). */
+  onSearchStarted?: () => void;
 }) {
   const [open, setOpen] = useState(openByDefault || section || bare);
   const [state, action] = useActionState(savePreferencesAction, undefined);
+  useEffect(() => {
+    if (state?.saved && state.search?.started) onSearchStarted?.();
+  }, [state, onSearchStarted]);
 
   if (bare) {
     return <PrefsFields p={p} action={action} state={state} className="space-y-4 p-5" narrow />;
@@ -143,11 +149,19 @@ function PrefsFields({
         With these settings a search uses up to <strong>{p.costEstimate}</strong> of credit (you have {p.credits}). Fewer sites, keywords or
         results make it cheaper; Naukri costs the most.
       </p>
-      <div className="flex items-center gap-3">
+      <div className="space-y-3">
         <SubmitButton variant="gradient" pendingText="Saving…">
           Save & search now
         </SubmitButton>
-        {state?.saved ? <span className="text-sm text-emerald-700">Saved. Searching with your new keywords…</span> : null}
+        {state?.saved ? (
+          state.search && !state.search.started ? (
+            <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900 ring-1 ring-amber-200">
+              <strong>Saved, but no search started.</strong> {state.search.reason}
+            </p>
+          ) : (
+            <p className="text-sm text-emerald-700">Saved. Searching now: new jobs appear on the Jobs page in a minute or two.</p>
+          )
+        ) : null}
       </div>
     </form>
   );
