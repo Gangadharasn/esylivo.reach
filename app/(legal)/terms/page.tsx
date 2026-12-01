@@ -50,7 +50,7 @@ export default function TermsPage() {
       <ul>
         <li>Job searches use credits. New accounts receive ${FREE_CREDIT_USD} of free credit.</li>
         <li>
-          The Pro plan costs ${PRO_PRICE_USD} per month, billed through Lemon Squeezy, and adds credit each month. Unused credit carries over while your
+          The Pro plan costs ${PRO_PRICE_USD} per month, billed through Dodo Payments, and adds credit each month. Unused credit carries over while your
           account is open.
         </li>
         <li>Credits have no cash value, can&apos;t be transferred, and aren&apos;t refundable except where the law requires.</li>

@@ -1,73 +1,81 @@
 import { NextResponse } from "next/server";
 
 import { grantCredits } from "@/lib/credits";
-import { getSubscription, lemonConfig, planFromSubscription, verifyWebhookSignature, type LsSubscription } from "@/lib/lemonsqueezy";
+import { dodoConfig, getSubscription, planFromSubscription, verifyWebhook, type DodoSubscription } from "@/lib/dodo";
 import { PRO_CREDIT_USD } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { rewardReferrer } from "@/lib/referrals";
 
-type Payload = {
-  meta?: { event_name?: string; custom_data?: { user_id?: unknown } };
-  data?: { id?: string; attributes?: Record<string, unknown> };
+type Envelope = { type?: string; timestamp?: string; data?: Record<string, unknown> };
+
+type Payment = {
+  payment_id?: string;
+  subscription_id?: string | null;
+  subscription_ids?: string[] | null;
+  total_amount?: number;
+  charge_type?: string;
+  metadata?: Record<string, unknown> | null;
+  customer?: { customer_id?: string; email?: string } | null;
 };
 
-const SUBSCRIPTION_EVENTS = new Set([
-  "subscription_created",
-  "subscription_updated",
-  "subscription_cancelled",
-  "subscription_resumed",
-  "subscription_expired",
-  "subscription_paused",
-  "subscription_unpaused",
-]);
-
 /**
- * Lemon Squeezy → Esylivo JobHunt. subscription_* events keep the user's plan in sync;
- * subscription_payment_success (first payment and every renewal) adds a month of credit,
- * once per invoice. Non-2xx makes Lemon Squeezy retry, so only bad requests get 4xx.
+ * Dodo Payments → Esylivo JobHunt.
+ *  - subscription.* keeps the user's plan in sync (active, cancelled, on hold, expired…).
+ *  - payment.succeeded for the subscription (first charge and every renewal) adds a month
+ *    of credit, once per payment_id, and pays the referrer on the user's first payment.
+ * Non-2xx makes Dodo retry, so only bad requests get 4xx.
  */
 export async function POST(request: Request) {
-  const { webhookSecret } = lemonConfig();
+  const { webhookSecret } = dodoConfig();
   if (!webhookSecret) return NextResponse.json({ error: "Webhook secret not configured" }, { status: 503 });
 
   const raw = await request.text();
-  if (!verifyWebhookSignature(raw, request.headers.get("x-signature"), webhookSecret)) {
-    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
-  }
-  let payload: Payload;
+  const ok = verifyWebhook(
+    raw,
+    { id: request.headers.get("webhook-id"), timestamp: request.headers.get("webhook-timestamp"), signature: request.headers.get("webhook-signature") },
+    webhookSecret,
+  );
+  if (!ok) return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+
+  let event: Envelope;
   try {
-    payload = JSON.parse(raw);
+    event = JSON.parse(raw);
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
-
-  const event = payload.meta?.event_name ?? "";
-  const customUserId = typeof payload.meta?.custom_data?.user_id === "string" ? payload.meta.custom_data.user_id : null;
+  const type = event.type ?? "";
+  const data = event.data ?? {};
 
   try {
-    if (SUBSCRIPTION_EVENTS.has(event)) {
-      const sub = payload.data as LsSubscription;
-      const user = await findUser(customUserId, sub.id);
+    if (type.startsWith("subscription.")) {
+      const sub = data as unknown as DodoSubscription;
+      const user = await findUser(sub.metadata, sub.subscription_id, sub.customer);
       if (!user) return NextResponse.json({ received: true, applied: "no-matching-user" });
-      // Webhooks can arrive out of order; never let an older snapshot win.
-      if (user.lsSubscriptionId === sub.id && user.lsUpdatedAt && new Date(sub.attributes.updated_at) < user.lsUpdatedAt) {
+      // Webhooks can arrive out of order; never let an older one win.
+      const at = event.timestamp ? new Date(event.timestamp) : new Date();
+      if (user.subscriptionId === sub.subscription_id && user.subscriptionUpdatedAt && at < user.subscriptionUpdatedAt) {
         return NextResponse.json({ received: true, applied: "stale" });
       }
-      await prisma.user.update({ where: { id: user.id }, data: planFromSubscription(sub) });
+      await prisma.user.update({ where: { id: user.id }, data: { ...planFromSubscription(sub), subscriptionUpdatedAt: at } });
       return NextResponse.json({ received: true, applied: "plan" });
     }
 
-    if (event === "subscription_payment_success") {
-      const invoiceId = String(payload.data?.id ?? "");
-      const subscriptionId = String(payload.data?.attributes?.subscription_id ?? "");
-      const user = await findUser(customUserId, subscriptionId);
-      if (!user || !invoiceId) return NextResponse.json({ received: true, applied: "no-matching-user" });
-      const granted = await grantCredits(user.id, PRO_CREDIT_USD, "SUBSCRIPTION", "Pro plan: monthly credit", `ls-invoice:${invoiceId}`);
+    if (type === "payment.succeeded") {
+      const p = data as Payment;
+      const subscriptionId = p.subscription_id || p.subscription_ids?.[0] || "";
+      // Only subscription charges with real money (not a $0 trial start, not one-off payments).
+      if (!p.payment_id || !subscriptionId || !(Number(p.total_amount) > 0)) {
+        return NextResponse.json({ received: true, ignored: "not-a-subscription-charge" });
+      }
+      if (p.charge_type && !["new", "renewal"].includes(p.charge_type)) return NextResponse.json({ received: true, ignored: p.charge_type });
+
+      const user = await findUser(p.metadata, subscriptionId, p.customer);
+      if (!user) return NextResponse.json({ received: true, applied: "no-matching-user" });
+      const granted = await grantCredits(user.id, PRO_CREDIT_USD, "SUBSCRIPTION", "Pro plan: monthly credit", `dodo-payment:${p.payment_id}`);
       // Their first successful payment pays whoever referred them (once, ever).
       if (granted) await rewardReferrer(user.id);
-      // The invoice can arrive before subscription_created; make sure the plan shows as Pro.
-      // Best effort: the subscription_* events also keep the plan in sync.
-      if (subscriptionId && user.lsSubscriptionId !== subscriptionId) {
+      // The payment can arrive before subscription.active; make sure the plan shows as Pro.
+      if (user.subscriptionId !== subscriptionId || user.plan !== "PRO") {
         try {
           await prisma.user.update({ where: { id: user.id }, data: planFromSubscription(await getSubscription(subscriptionId)) });
         } catch (err) {
@@ -77,17 +85,31 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true, applied: granted ? "credit" : "already-credited" });
     }
 
-    return NextResponse.json({ received: true, ignored: event });
+    return NextResponse.json({ received: true, ignored: type });
   } catch (err) {
-    console.error("[billing webhook]", event, err);
+    console.error("[billing webhook]", type, err);
     return NextResponse.json({ error: "Processing failed" }, { status: 500 });
   }
 }
 
-async function findUser(customUserId: string | null, subscriptionId: string) {
-  if (customUserId) {
-    const user = await prisma.user.findUnique({ where: { id: customUserId } });
+/** The user a webhook is about: by our user_id in metadata, then subscription, customer, or email. */
+async function findUser(
+  metadata: Record<string, unknown> | null | undefined,
+  subscriptionId: string,
+  customer: { customer_id?: string; email?: string } | null | undefined,
+) {
+  const userId = typeof metadata?.user_id === "string" ? metadata.user_id : null;
+  if (userId) {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
     if (user) return user;
   }
-  return subscriptionId ? prisma.user.findFirst({ where: { lsSubscriptionId: subscriptionId } }) : null;
+  if (subscriptionId) {
+    const user = await prisma.user.findFirst({ where: { subscriptionId } });
+    if (user) return user;
+  }
+  if (customer?.customer_id) {
+    const user = await prisma.user.findFirst({ where: { customerId: customer.customer_id } });
+    if (user) return user;
+  }
+  return customer?.email ? prisma.user.findUnique({ where: { email: customer.email.toLowerCase() } }) : null;
 }

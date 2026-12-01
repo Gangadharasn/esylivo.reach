@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { paymentsBypassed } from "@/lib/lemonsqueezy";
+import { paymentsBypassed } from "@/lib/dodo";
 import { formatCredits, FREE_CREDIT_USD, PRO_CREDIT_USD, PRO_PRICE_USD } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { searchCostEstimate } from "@/lib/search";
@@ -13,7 +13,7 @@ import { ManageButton, UpgradeButton } from "./billing-buttons";
 
 export const metadata: Metadata = { title: "Billing & credits" };
 
-const KIND_ICON = { SIGNUP_BONUS: Gift, SUBSCRIPTION: Sparkles, SEARCH: Search, ADJUSTMENT: Coins } as const;
+const KIND_ICON = { SIGNUP_BONUS: Gift, SUBSCRIPTION: Sparkles, SEARCH: Search, REFERRAL: Gift, ADJUSTMENT: Coins } as const;
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ upgraded?: string }> }) {
   const user = await requireUser();
@@ -89,7 +89,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                       ? "Payment failed. Please update your card."
                       : `Active${user.planRenewsAt ? `, renews ${user.planRenewsAt.toLocaleDateString("en-IN")}` : ""}.`}
                 </p>
-                {user.lsSubscriptionId ? <ManageButton /> : null}
+                {user.customerId ? <ManageButton /> : null}
                 <UpgradeButton label="Buy another month of credit" />
               </div>
             ) : (

@@ -75,11 +75,11 @@ Searching costs real money (Apify), so users spend **credits**:
 
 - **Every search is charged `CREDIT_MARKUP` × its Apify cost** (2× by default), based on the results each site actually returned plus each site's per-run fee. So 50% of all credit spent is margin. Each charge is logged with the Apify cost beside it (`CreditTransaction.apifyCostMicros`), so you can check revenue against cost per user.
 - **Free:** every new account gets **$2** of credit (`FREE_CREDIT_USD`).
-- **Pro:** **$10/month** (`PRO_PRICE_USD`) adds **$10** of credit on every successful payment (Lemon Squeezy `subscription_payment_success`, once per invoice). Unused credit carries over.
+- **Pro:** **$10/month** (`PRO_PRICE_USD`) adds **$10** of credit on every successful payment (Dodo Payments `payment.succeeded`, once per payment). Unused credit carries over.
 - A search never spends more than the balance: when credit is low, results per keyword are reduced. When it can't afford a minimal search, automatic search pauses and the user is asked to upgrade.
 - With all four sites, 3 keywords and 15 results each, a search costs at most about **$1.75** of credit (≈ $0.87 Apify). Naukri is the most expensive site.
 
-Set up Lemon Squeezy with the `LEMONSQUEEZY_*` variables in `.env.example`. Until then, `SKIP_PAYMENT_GATEWAY="true"` makes **Upgrade** add a month of Pro credit without payment (testing only).
+Set up Dodo Payments with the `DODO_*` variables in `.env.example` (steps in [GO-LIVE.md](GO-LIVE.md)). Until then, `SKIP_PAYMENT_GATEWAY="true"` makes **Upgrade** add a month of Pro credit without payment (testing only).
 
 ## Keeping results fresh without logins
 
@@ -104,7 +104,7 @@ app/(app)/settings        email account, email template, auto-apply
 app/(app)/study           interview prep: questions & answers, mock interviews
 app/(app)/ats             ATS check page
 app/(app)/billing         credit balance, Free/Pro plans, upgrade, credit history
-app/api/billing/webhook   Lemon Squeezy: plan changes and monthly credit
+app/api/billing/webhook   Dodo Payments: plan changes and monthly credit
 app/api/jobs/[id]/resume  tailored resume PDF ("general" = untailored)
 app/api/cron/run          due automatic searches for all users
 lib/search.ts             automatic search: scheduling, locking, running, saving
@@ -118,7 +118,7 @@ lib/tailor.ts             resume tailoring
 lib/resume-pdf.ts         resume PDF layout
 lib/pricing.ts            credit rules: markup, free credit, Pro price, search cost limits
 lib/credits.ts            granting and charging credits (ledger)
-lib/lemonsqueezy.ts       checkout, subscription and webhook helpers
+lib/dodo.ts               Dodo Payments: checkout, customer portal, webhook verification
 lib/study/                interview question bank, topic picking, answer scoring, optional AI
 components/rich-text.tsx  safe renderer for formatted answers
 lib/ats.ts                ATS scoring rules
