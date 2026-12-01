@@ -101,7 +101,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                         ? "Payment failed. Please update your card."
                         : `Active${user.planRenewsAt ? `, renews ${user.planRenewsAt.toLocaleDateString("en-IN")}` : ""}.`}
                   </p>
-                  {user.lsSubscriptionId ? <ManageButton /> : null}
+                  {user.subscriptionId ? <ManageButton /> : null}
                   <UpgradeButton label="Buy another month of credit" className={WHITE_BUTTON} />
                 </>
               ) : (
