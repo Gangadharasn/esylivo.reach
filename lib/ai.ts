@@ -48,15 +48,15 @@ export async function aiSummary(input: { profileText: string; job: string }) {
  * A short application email written from the job description. Uses only facts from the
  * candidate profile. Returns null if AI is off or fails (callers fall back to the template).
  */
-export async function aiEmail(input: { profileText: string; job: string; jobTitle: string; company: string; recipient: string; signature: string }) {
+export async function aiEmail(input: { profileText: string; job: string; jobTitle: string; company: string; recipient: string; signature: string; points: string }) {
   if (!aiEnabled()) return null;
   try {
     const body = await chat(
       "You write short job application emails sent to a recruiter with a tailored resume attached. " +
         "Plain text, no markdown, no subject line, no placeholders in brackets. 110-160 words. Warm and professional, not generic. " +
         "Mention the role and company, and 2-3 specific requirements from the job description that the candidate's profile actually shows. " +
-        "Never invent experience, numbers or employers. Mention that the resume is attached. End with exactly the signature given.",
-      `Recipient name (may be empty): ${input.recipient}\nRole: ${input.jobTitle}\nCompany: ${input.company}\n\nCandidate profile:\n${input.profileText}\n\nJob description:\n${input.job.slice(0, 3500)}\n\nSignature:\n${input.signature}`,
+        "Never invent experience, numbers or employers. After a short opening paragraph, include the candidate's summary points exactly as given (one per line, keeping the • bullets). Mention that the resume is attached. End with exactly the signature given.",
+      `Recipient name (may be empty): ${input.recipient}\nRole: ${input.jobTitle}\nCompany: ${input.company}\n\nCandidate profile:\n${input.profileText}\n\nJob description:\n${input.job.slice(0, 3500)}\n\nSummary points (include exactly):\n${input.points}\n\nSignature:\n${input.signature}`,
     );
     return body.length > 60 ? body : null;
   } catch (err) {

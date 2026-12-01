@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, Gift, GraduationCap, LayoutDashboard, MailCheck, ScanText, ShieldCheck, UserRound } from "lucide-react";
+import { Briefcase, FileText, Gift, GraduationCap, LayoutDashboard, Mail, MailCheck, ScanText, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -19,7 +19,9 @@ const GROUPS = [
   {
     title: "Get ready",
     links: [
-      { href: "/profile", label: "Profile & resume", icon: UserRound },
+      { href: "/profile", label: "Profile", icon: UserRound },
+      { href: "/resume", label: "Resume", icon: FileText },
+      { href: "/email-setup", label: "Email setup", icon: Mail },
       { href: "/ats", label: "ATS check", icon: ScanText },
       { href: "/study", label: "Interview prep", icon: GraduationCap },
     ],

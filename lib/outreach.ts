@@ -10,7 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { toProfile, type Profile } from "@/lib/profile";
 import { resumeFileName, resumePdf } from "@/lib/resume-pdf";
 import { tailorResume } from "@/lib/tailor";
-import { DEFAULT_BODY, DEFAULT_SUBJECT, renderEmail } from "@/lib/templates";
+import { DEFAULT_BODY, DEFAULT_SUBJECT, profilePoints, renderEmail } from "@/lib/templates";
 
 type User = NonNullable<Awaited<ReturnType<typeof prisma.user.findUnique>>>;
 type Post = NonNullable<Awaited<ReturnType<typeof prisma.jobPost.findUnique>>>;
@@ -72,9 +72,10 @@ export async function buildResume(
   return { resume, pdf: await resumePdf(resume, template), fileName: resumeFileName(profile.name) };
 }
 
-export function draftEmail(user: User, post: Post) {
+/** Everything an email template can use, for one job. Also feeds the live preview in Email setup. */
+export function emailContext(user: User, post: Pick<Post, "authorName" | "jobTitle" | "matchedSkills" | "company" | "source" | "location" | "experience">) {
   const profile = toProfile(user);
-  const ctx = {
+  return {
     posterName: post.authorName,
     jobTitle: post.jobTitle,
     matchedSkills: post.matchedSkills ? post.matchedSkills.split(",") : [],
@@ -83,6 +84,10 @@ export function draftEmail(user: User, post: Post) {
     jobLocation: post.location,
     experienceRequired: post.experience,
     myYears: profile.yearsExperience,
+    myLocation: profile.location,
+    currentCtc: profile.currentCtc,
+    expectedCtc: profile.expectedCtc,
+    noticePeriod: profile.noticePeriod,
     myName: profile.name,
     myHeadline: profile.headline,
     myPhone: profile.phone,
@@ -90,6 +95,10 @@ export function draftEmail(user: User, post: Post) {
     myLinkedin: profile.linkedin,
     mySkills: profile.skills,
   };
+}
+
+export function draftEmail(user: User, post: Pick<Post, "authorName" | "jobTitle" | "matchedSkills" | "company" | "source" | "location" | "experience">) {
+  const ctx = emailContext(user, post);
   return {
     subject: renderEmail(user.emailSubject || DEFAULT_SUBJECT, ctx),
     body: renderEmail(user.emailBody || DEFAULT_BODY, ctx),
@@ -112,6 +121,7 @@ export async function composeEmail(user: User, post: Post, { ai = true } = {}) {
     company: post.company || post.authorName,
     recipient: post.source === "LINKEDIN" ? post.authorName : "",
     signature,
+    points: profilePoints(emailContext(user, post)),
   });
   return body ? { subject: draft.subject, body, ai: true } : { ...draft, ai: false };
 }

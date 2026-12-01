@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { googleConfigured } from "@/lib/google";
-import { DEFAULT_BODY, DEFAULT_SUBJECT } from "@/lib/templates";
 
 import { SettingsForm } from "./settings-form";
 
@@ -33,10 +32,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           smtpUser: user.smtpUser,
           hasSmtpPass: Boolean(user.smtpPass),
           fromName: user.fromName,
-          emailSubject: user.emailSubject,
-          emailBody: user.emailBody,
-          defaultSubject: DEFAULT_SUBJECT,
-          defaultBody: DEFAULT_BODY,
           dailyLimit: user.dailyLimit,
           minMatch: user.minMatch,
           autoSend: user.autoSend,

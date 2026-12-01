@@ -8,9 +8,10 @@ export const DEFAULT_BODY = `Hi {poster_first_name},
 
 I'm interested in the {job_title} role{at_company}{found_on}, and I'd love to be considered.
 
-I'm a {my_headline}{my_experience}. The role asks for {matched_skills}, and that is exactly what I work with day to day. I've attached a resume tailored to this job description.
+A quick summary of my profile:
+{profile_points}
 
-I'd be glad to share more or set up a quick call at your convenience.
+I've attached a resume tailored to this job description. I'd be glad to share more or set up a quick call at your convenience.
 
 Thanks and regards,
 {my_name}
@@ -28,6 +29,10 @@ export const EMAIL_VARIABLES = [
   "{job_location}",
   "{experience_required}",
   "{my_experience}",
+  "{profile_points}",
+  "{current_ctc}",
+  "{expected_ctc}",
+  "{notice_period}",
   "{my_name}",
   "{my_headline}",
   "{my_phone}",
@@ -51,7 +56,31 @@ export type EmailContext = {
   jobLocation?: string;
   experienceRequired?: string;
   myYears?: number;
+  myLocation?: string;
+  currentCtc?: string;
+  expectedCtc?: string;
+  noticePeriod?: string;
 };
+
+/**
+ * The point-wise summary for recruiters: role and experience, the skills this job asks for
+ * (then the user's other top skills), CTC, notice period and location. Empty lines are left out.
+ */
+export function profilePoints(ctx: EmailContext) {
+  const skills = [...new Set([...ctx.matchedSkills, ...ctx.mySkills])].slice(0, 6);
+  const points: [string, string | undefined][] = [
+    ["Experience", ctx.myYears ? `${ctx.myYears}+ years${ctx.myHeadline ? ` as ${ctx.myHeadline}` : ""}` : ctx.myHeadline],
+    ["Key skills", skills.join(", ")],
+    ["Current CTC", ctx.currentCtc],
+    ["Expected CTC", ctx.expectedCtc],
+    ["Notice period", ctx.noticePeriod],
+    ["Current location", ctx.myLocation],
+  ];
+  return points
+    .filter(([, v]) => v?.trim())
+    .map(([label, v]) => `• ${label}: ${v!.trim()}`)
+    .join("\n");
+}
 
 const SITE_NAMES: Record<string, string> = { NAUKRI: "Naukri", INDEED: "Indeed", FOUNDIT: "Foundit" };
 
@@ -73,6 +102,10 @@ export function renderEmail(template: string, ctx: EmailContext) {
     job_location: ctx.jobLocation ?? "",
     experience_required: ctx.experienceRequired ?? "",
     my_experience: ctx.myYears ? ` with ${ctx.myYears}+ years of experience` : "",
+    profile_points: profilePoints(ctx),
+    current_ctc: ctx.currentCtc ?? "",
+    expected_ctc: ctx.expectedCtc ?? "",
+    notice_period: ctx.noticePeriod ?? "",
   };
   return template
     .replace(/\{(\w+)\}/g, (match, key: string) => values[key.toLowerCase()] ?? match)

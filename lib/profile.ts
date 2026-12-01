@@ -19,6 +19,9 @@ export type Profile = {
   education: Education[];
   projects: Project[];
   certifications: string[];
+  currentCtc?: string;
+  expectedCtc?: string;
+  noticePeriod?: string;
 };
 
 function parseList<T>(json: string): T[] {
@@ -51,6 +54,9 @@ type UserRow = {
   education: string;
   projects: string;
   certifications: string;
+  currentCtc: string;
+  expectedCtc: string;
+  noticePeriod: string;
 };
 
 export function toProfile(u: UserRow): Profile {
@@ -69,6 +75,9 @@ export function toProfile(u: UserRow): Profile {
     education: parseList<Education>(u.education),
     projects: parseList<Project>(u.projects),
     certifications: splitList(u.certifications),
+    currentCtc: u.currentCtc,
+    expectedCtc: u.expectedCtc,
+    noticePeriod: u.noticePeriod,
   };
 }
 

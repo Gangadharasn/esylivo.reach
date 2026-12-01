@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, GraduationCap, Loader2, Plus, Save, Sparkles, Trash2, Wrench, X, Briefcase, FolderGit2, Award, UserRound } from "lucide-react";
+import { FileText, GraduationCap, IndianRupee, Loader2, Plus, Save, Sparkles, Trash2, Wrench, X, Briefcase, FolderGit2, Award, UserRound } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Button, Card, CardHeader, Field, Input, Textarea } from "@/components/ui";
@@ -25,6 +25,9 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
     yearsExperience: initial.yearsExperience,
     skills: initial.skills,
     certifications: initial.certifications,
+    currentCtc: initial.currentCtc ?? "",
+    expectedCtc: initial.expectedCtc ?? "",
+    noticePeriod: initial.noticePeriod ?? "",
     experience: initial.experience.length ? initial.experience : [blankExperience],
     education: initial.education.length ? initial.education : [blankEducation],
     projects: initial.projects,
@@ -97,6 +100,25 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
               <Textarea id="summary" value={p.summary} onChange={(e) => set("summary", e.target.value)} />
             </Field>
           </div>
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="For recruiters"
+          description="Listed point by point in your application emails when filled in. Leave empty to keep them private."
+          action={<IndianRupee className="size-5 text-brand-500" />}
+        />
+        <div className="grid gap-4 p-5 sm:grid-cols-3">
+          <Field label="Current CTC" htmlFor="currentCtc">
+            <Input id="currentCtc" value={p.currentCtc} onChange={(e) => set("currentCtc", e.target.value)} placeholder="e.g. 12 LPA" />
+          </Field>
+          <Field label="Expected CTC" htmlFor="expectedCtc">
+            <Input id="expectedCtc" value={p.expectedCtc} onChange={(e) => set("expectedCtc", e.target.value)} placeholder="e.g. 18 LPA" />
+          </Field>
+          <Field label="Notice period" htmlFor="noticePeriod">
+            <Input id="noticePeriod" value={p.noticePeriod} onChange={(e) => set("noticePeriod", e.target.value)} placeholder="e.g. 30 days / Immediate" />
+          </Field>
         </div>
       </Card>
 

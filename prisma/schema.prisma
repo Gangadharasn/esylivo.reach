@@ -59,6 +59,12 @@ model User {
   education       String  @default("[]")
   projects        String  @default("[]")
   certifications  String  @default("")
+  // Shared with recruiters in application emails when filled in (free text, e.g. "12 LPA", "30 days").
+  currentCtc      String  @default("")
+  expectedCtc     String  @default("")
+  noticePeriod    String  @default("")
+  // Set once the user has chosen how to start (import resume / LinkedIn / fill manually).
+  onboardedAt     DateTime?
   // Resume layout id, see lib/resume-templates.ts
   resumeTemplate  String  @default("modern")
 

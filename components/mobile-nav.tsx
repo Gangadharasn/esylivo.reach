@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, ChevronDown, Coins, Gift, Loader2, GraduationCap, LayoutDashboard, LogOut, MailCheck, ScanText, Settings, UserRound } from "lucide-react";
+import { Briefcase, ChevronDown, Coins, FileText, Gift, Loader2, Mail, GraduationCap, LayoutDashboard, LogOut, MailCheck, ScanText, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -98,7 +98,13 @@ export function UserMenu({ name, email, plan }: { name: string; email: string; p
             </div>
           </div>
           <Link href="/profile" className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
-            <UserRound className="size-4 text-slate-400" /> Profile & resume
+            <UserRound className="size-4 text-slate-400" /> Profile
+          </Link>
+          <Link href="/resume" className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+            <FileText className="size-4 text-slate-400" /> Resume
+          </Link>
+          <Link href="/email-setup" className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+            <Mail className="size-4 text-slate-400" /> Email setup
           </Link>
           <Link href="/referrals" className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
             <Gift className="size-4 text-slate-400" /> Refer & earn
