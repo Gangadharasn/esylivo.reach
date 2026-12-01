@@ -127,7 +127,7 @@ export function EmailSetupForm({
           </p>
         ) : null}
         {ai ? (
-          <p className="flex gap-2 rounded-xl bg-fuchsia-50 px-4 py-3 text-sm text-fuchsia-900 ring-1 ring-fuchsia-100">
+          <p className="flex gap-2 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900 ring-1 ring-brand-100">
             <Sparkles className="mt-0.5 size-4 shrink-0" />
             <span>
               With the default email, auto-apply lets AI write each email from the job description (keeping your summary points). If you customise

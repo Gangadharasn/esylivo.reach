@@ -295,3 +295,13 @@ model SearchLog {
   @@index([userId, createdAt])
   @@index([createdAt])
 }
+
+// Company name -> website, looked up once so job cards can show the real company logo (lib/company-logo.ts).
+model CompanyDomain {
+  id        String   @id @default(cuid()) @map("_id")
+  // Normalised company name.
+  key       String   @unique
+  // "" when no confident match was found.
+  domain    String   @default("")
+  checkedAt DateTime @default(now())
+}

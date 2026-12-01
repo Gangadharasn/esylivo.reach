@@ -13,17 +13,17 @@ import { searchCostEstimate, searchKeywords, searchStatusProps } from "@/lib/sea
 import { parseSources, SOURCE_KEYS, SOURCES } from "@/lib/sources";
 import { cn, timeAgo } from "@/lib/utils";
 
+import { FilterSelect } from "./filter-select";
 import { JobsTable } from "./jobs-table";
-import { PreferencesForm } from "./preferences-form";
+import { SearchDrawer } from "./search-drawer";
 
 export const metadata: Metadata = { title: "Jobs" };
 
+// Jobs you've applied to live on the Applications page, so the list only sorts what's left.
 const STATUS_TABS = [
   { key: "new", label: "To apply" },
-  { key: "sent", label: "Applied" },
   { key: "saved", label: "Saved" },
   { key: "skipped", label: "Skipped" },
-  { key: "all", label: "All" },
 ];
 
 const CONTACT_FILTERS = [
@@ -34,7 +34,7 @@ const CONTACT_FILTERS = [
   { key: "none", label: "No contact" },
 ];
 
-const FILTER_SELECT = "min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-2.5 text-sm sm:py-2";
+const FILTER_SELECT = "rounded-lg border border-slate-200 bg-white py-2 pl-2.5 pr-7 text-sm text-slate-700 hover:border-slate-300";
 
 type Params ={ status?: string; contact?: string; source?: string; q?: string; min?: string };
 
@@ -48,7 +48,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const query = (params.q ?? "").trim();
 
   const statusWhere =
-    status === "new" ? { status: { in: ["NEW", "FAILED"] } } : status === "sent" ? { status: { in: ["SENT", "APPLIED"] } } : status === "skipped" ? { status: "SKIPPED" } : status === "saved" ? { saved: true } : {};
+    status === "skipped" ? { status: "SKIPPED" } : status === "saved" ? { saved: true } : { status: { in: ["NEW", "FAILED"] } };
   const hasEmail = { emails: { not: "" } };
   const hasPhone = { phones: { not: "" } };
   const contactWhere =
@@ -62,7 +62,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
             ? { emails: "", phones: "" }
             : {};
 
-  const posts = await prisma.jobPost.findMany({
+  const [posts, toApply, savedCount, skippedCount] = await Promise.all([
+    prisma.jobPost.findMany({
     where: {
       userId: user.id,
       ...statusWhere,
@@ -73,7 +74,12 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     },
     orderBy: [{ matchScore: "desc" }, { postedAt: "desc" }],
     take: 300,
-  });
+    }),
+    prisma.jobPost.count({ where: { userId: user.id, status: { in: ["NEW", "FAILED"] } } }),
+    prisma.jobPost.count({ where: { userId: user.id, saved: true } }),
+    prisma.jobPost.count({ where: { userId: user.id, status: "SKIPPED" } }),
+  ]);
+  const counts: Record<string, number> = { new: toApply, saved: savedCount, skipped: skippedCount };
 
   const link = (patch: Partial<Params>) => ({
     pathname: "/jobs",
@@ -82,92 +88,107 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     ),
   });
 
+  const searchStatus = searchStatusProps(user);
+
   return (
     <>
-      <PageHeader title="Jobs" description="Jobs found for you on LinkedIn, Naukri, Indeed and Foundit, best matches first. New ones are added automatically." />
+      <PageHeader
+        title="Jobs"
+        description={
+          <span className="block max-w-md">
+            Best matches first, from LinkedIn, Naukri, Indeed and Foundit. Jobs you&apos;ve applied to move to{" "}
+            <Link href="/applications" className="font-medium text-slate-900 underline underline-offset-2">
+              Applications
+            </Link>
+            .
+          </span>
+        }
+        action={
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <div className="inline-flex rounded-xl bg-white p-1 ring-1 ring-slate-200 max-sm:min-w-0 max-sm:flex-1">
+              {STATUS_TABS.map((t) => (
+                <Link
+                  key={t.key}
+                  href={link({ status: t.key })}
+                  className={cn(
+                    "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-1.5 text-sm font-medium transition-colors max-sm:flex-1 sm:px-3",
+                    status === t.key ? "bg-ink text-white" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                  )}
+                >
+                  {t.label}
+                  <span className={cn("rounded-md px-1.5 text-xs tabular-nums", status === t.key ? "bg-white/15" : "bg-slate-100 text-slate-500")}>{counts[t.key]}</span>
+                </Link>
+              ))}
+            </div>
+            <SearchDrawer
+              iconOnly
+              openByDefault={!user.lastSearchAt && !searchKeywords(user).length}
+              p={{
+                jobKeywords: user.jobKeywords,
+                suggested: searchKeywords({ ...user, jobKeywords: "" }).join("\n") || "react developer\nnode.js developer",
+                jobLocation: user.jobLocation,
+                postedLimit: user.postedLimit,
+                postsPerQuery: user.postsPerQuery,
+                jobsOnly: user.jobsOnly,
+                autoSearch: user.autoSearch,
+                jobSources: parseSources(user.jobSources),
+                costEstimate: formatCredits(searchCostEstimate(user)),
+                credits: formatCredits(user.creditMicros),
+              }}
+            />
+          </div>
+        }
+      />
 
-      <div className="mb-6 space-y-3">
-        <SearchStatus {...searchStatusProps(user)} />
-        <PreferencesForm
-          openByDefault={!user.lastSearchAt && !searchKeywords(user).length}
-          p={{
-            jobKeywords: user.jobKeywords,
-            suggested: searchKeywords({ ...user, jobKeywords: "" }).join("\n") || "react developer\nnode.js developer",
-            jobLocation: user.jobLocation,
-            postedLimit: user.postedLimit,
-            postsPerQuery: user.postsPerQuery,
-            jobsOnly: user.jobsOnly,
-            autoSearch: user.autoSearch,
-            jobSources: parseSources(user.jobSources),
-            costEstimate: formatCredits(searchCostEstimate(user)),
-            credits: formatCredits(user.creditMicros),
-          }}
-        />
-      </div>
-
-      {!smtpReady(user) ? (
-        <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          To apply by email, <Link href="/settings" className="font-medium underline">connect your Gmail</Link> in Settings. It takes one click.
-        </p>
-      ) : !user.autoSend ? (
-        <p className="mb-4 rounded-xl border border-brand-100 bg-brand-50 px-4 py-3 text-sm text-brand-900">
-          Want it fully hands-free? Turn on <Link href="/settings#autopilot" className="font-medium underline">auto-apply</Link> and new matches get
-          your tailored resume automatically.
-        </p>
+      {/* Only while a search is running (it refreshes the list); credit and setup live elsewhere. */}
+      {searchStatus.status === "running" ? (
+        <div className="mb-6">
+          <SearchStatus {...searchStatus} />
+        </div>
       ) : null}
 
-      <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
-          {STATUS_TABS.map((t) => (
-            <Link
-              key={t.key}
-              href={link({ status: t.key })}
-              className={cn(
-                "whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium sm:px-3 sm:py-1.5",
-                status === t.key ? "bg-slate-900 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50",
-              )}
-            >
-              {t.label}
-            </Link>
-          ))}
+      {/* Search and filters: the dropdowns apply as soon as you pick an option. */}
+      <form className="mb-4 flex flex-wrap items-center gap-2">
+        <input type="hidden" name="status" value={status} />
+        <div className="relative min-w-48 flex-[1_1_14rem]">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <Input name="q" defaultValue={query} placeholder="Search jobs" className="bg-white py-2 pl-9" />
         </div>
-        <form className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
-          <input type="hidden" name="status" value={status} />
-          <div className="relative col-span-3 sm:order-last sm:w-56">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-            <Input name="q" defaultValue={query} placeholder="Search jobs" className="pl-9" />
-          </div>
-          <select name="contact" defaultValue={contact} className={FILTER_SELECT} aria-label="Contact details">
-            {CONTACT_FILTERS.map((c) => (
-              <option key={c.key} value={c.key}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-          <select name="source" defaultValue={source} className={FILTER_SELECT} aria-label="Job site">
-            <option value="any">All sites</option>
-            {SOURCE_KEYS.map((k) => (
-              <option key={k} value={k}>
-                {SOURCES[k].label}
-              </option>
-            ))}
-          </select>
-          <select name="min" defaultValue={String(minScore)} className={FILTER_SELECT} aria-label="Minimum match">
-            {[0, 30, 50, 70].map((m) => (
-              <option key={m} value={m}>
-                {m ? `${m}%+ match` : "Any match"}
-              </option>
-            ))}
-          </select>
-          <button className="col-span-3 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white sm:order-last sm:py-2">Filter</button>
-        </form>
-      </div>
+        <div className="flex gap-2 max-sm:w-full max-sm:[&>*]:min-w-0 max-sm:[&>*]:flex-1">
+        <FilterSelect name="contact" defaultValue={contact} className={FILTER_SELECT} aria-label="Contact details">
+          {CONTACT_FILTERS.map((c) => (
+            <option key={c.key} value={c.key}>
+              {c.label}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterSelect name="source" defaultValue={source} className={FILTER_SELECT} aria-label="Job site">
+          <option value="any">All sites</option>
+          {SOURCE_KEYS.map((k) => (
+            <option key={k} value={k}>
+              {SOURCES[k].label}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterSelect name="min" defaultValue={String(minScore)} className={FILTER_SELECT} aria-label="Minimum match">
+          {[0, 30, 50, 70].map((m) => (
+            <option key={m} value={m}>
+              {m ? `${m}%+ match` : "Any match"}
+            </option>
+          ))}
+        </FilterSelect>
+        </div>
+        {/* Enter in the search box submits; the dropdowns apply on their own. */}
+        <button type="submit" className="sr-only">
+          Search
+        </button>
+      </form>
 
       <JobsTable
           canSend={smtpReady(user)}
           rows={posts.map((p) => {
             const emails = p.emails ? p.emails.split(",") : [];
-            const { company, domain, logo } = companyInfo({ ...p, emails });
+            const { company, domain, logo, lookup } = companyInfo({ ...p, emails });
             return {
             id: p.id,
             source: p.source,
@@ -175,6 +196,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
             applyUrl: p.applyUrl,
             company,
             companyDomain: domain,
+            companyLookup: lookup,
             logo,
             location: p.location,
             experience: p.experience,

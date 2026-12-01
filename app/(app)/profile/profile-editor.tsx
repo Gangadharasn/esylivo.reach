@@ -1,10 +1,13 @@
 "use client";
 
-import { FileText, GraduationCap, IndianRupee, Loader2, Plus, Save, Sparkles, Trash2, Wrench, X, Briefcase, FolderGit2, Award, UserRound } from "lucide-react";
-import { useState, useTransition } from "react";
+import { ArrowLeft, ArrowRight, Award, Briefcase, CheckCircle2, FileText, FolderGit2, GraduationCap, IndianRupee, Loader2, Plus, Save, Sparkles, Trash2, UserRound, Wrench, X } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
 
 import { Button, Card, CardHeader, Field, Input, Textarea } from "@/components/ui";
 import type { Education, Experience, Profile, Project } from "@/lib/profile";
+import { cn } from "@/lib/utils";
 import type { ProfileInput } from "@/lib/validators";
 
 import { saveProfileAction } from "./actions";
@@ -35,6 +38,7 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
+  const router = useRouter();
 
   const set = <K extends keyof ProfileInput>(key: K, value: ProfileInput[K]) => {
     setP((prev) => ({ ...prev, [key]: value }));
@@ -45,33 +49,78 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
   const removeItem = (key: "experience" | "education" | "projects", i: number) =>
     set(key, p[key].filter((_, j) => j !== i) as never);
 
-  const save = () =>
+  // One section at a time. Opens the section named in the URL hash (e.g. /profile#skills) if any.
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const i = SECTIONS.findIndex((s) => s.id === window.location.hash.slice(1));
+    if (i > 0) setStep(i);
+  }, []);
+  const show = (id: SectionId) => SECTIONS[step].id === id;
+  const last = step === SECTIONS.length - 1;
+  const done = sectionDone(p);
+  const goTo = (i: number) => {
+    setStep(i);
+    window.history.replaceState(null, "", `#${SECTIONS[i].id}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // Saves the whole profile; on success optionally moves on to the next section.
+  const save = (next: boolean) =>
     start(async () => {
       const result = await saveProfileAction(p);
       if ("errors" in result && result.errors) {
         setErrors(result.errors);
+        if (result.errors.name) goTo(0);
       } else {
         setErrors({});
         setSaved(true);
+        router.refresh(); // updates the header's profile strength
+        if (next && !last) goTo(step + 1);
       }
     });
 
   const saveBar = (
-    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-      <Button variant="gradient" onClick={save} disabled={pending}>
-        {pending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} Save profile
-      </Button>
-      <a href="/api/jobs/general/resume" target="_blank" className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50">
-        <FileText className="size-4 text-brand-600" /> Preview resume
-      </a>
-      {saved ? <span className="text-sm text-emerald-700">Saved. Match scores updated.</span> : null}
-      {Object.keys(errors).length ? <span className="text-sm text-red-600">Please fix: {Object.values(errors)[0]}</span> : null}
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-card sm:gap-3">
+      {step > 0 ? (
+        <Button variant="secondary" onClick={() => goTo(step - 1)} disabled={pending}>
+          <ArrowLeft className="size-4" /> Back
+        </Button>
+      ) : null}
+      {last ? (
+        <Button variant="gradient" onClick={() => save(false)} disabled={pending}>
+          {pending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} Save profile
+        </Button>
+      ) : (
+        <>
+          <Button variant="gradient" onClick={() => save(true)} disabled={pending}>
+            {pending ? <Loader2 className="size-4 animate-spin" /> : null} Save & continue <ArrowRight className="size-4" />
+          </Button>
+          <Button variant="ghost" onClick={() => goTo(step + 1)} disabled={pending}>
+            Skip
+          </Button>
+        </>
+      )}
+      <span className="ml-auto flex items-center gap-3 text-sm">
+        {saved ? <span className="text-emerald-700">Saved</span> : null}
+        {Object.keys(errors).length ? <span className="text-red-600">Please fix: {Object.values(errors)[0]}</span> : null}
+        <span className="text-slate-400">
+          Step {step + 1} of {SECTIONS.length}
+        </span>
+      </span>
+      {last ? (
+        <Link href="/resume" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 sm:w-auto">
+          <FileText className="size-4 text-brand-600" /> See my resume
+        </Link>
+      ) : null}
     </div>
   );
 
   return (
-    <div className="space-y-6">
-      <Card>
+    <div className="grid gap-4 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6">
+      <SectionNav step={step} done={done} onSelect={goTo} />
+      <div className="min-w-0 space-y-4">
+      {show("about") ? (
+      <Card id="about">
         <CardHeader title="About you" description="Shown at the top of every resume." action={<UserRound className="size-5 text-brand-500" />} />
         <div className="grid gap-4 p-5 sm:grid-cols-2">
           <Field label="Full name" htmlFor="name" error={errors.name}>
@@ -102,8 +151,10 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
           </div>
         </div>
       </Card>
+      ) : null}
 
-      <Card>
+      {show("recruiters") ? (
+      <Card id="recruiters">
         <CardHeader
           title="For recruiters"
           description="Listed point by point in your application emails when filled in. Leave empty to keep them private."
@@ -121,8 +172,10 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
           </Field>
         </div>
       </Card>
+      ) : null}
 
-      <Card>
+      {show("skills") ? (
+      <Card id="skills">
         <CardHeader
           title="Skills"
           description="Used to score each job and to order your resume. Add the exact tools you know."
@@ -132,8 +185,10 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
           <TagInput values={p.skills} onChange={(v) => set("skills", v)} placeholder="Type a skill and press Enter, e.g. React" />
         </div>
       </Card>
+      ) : null}
 
-      <Card>
+      {show("experience") ? (
+      <Card id="experience">
         <CardHeader title="Experience" action={<Briefcase className="size-5 text-brand-500" />} />
         <div className="space-y-4 p-5">
           {p.experience.map((e, i) => (
@@ -157,8 +212,10 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
           <AddButton label="Add experience" onClick={() => set("experience", [...p.experience, blankExperience])} />
         </div>
       </Card>
+      ) : null}
 
-      <Card>
+      {show("education") ? (
+      <Card id="education">
         <CardHeader title="Education" action={<GraduationCap className="size-5 text-brand-500" />} />
         <div className="space-y-4 p-5">
           {p.education.map((e, i) => (
@@ -175,8 +232,10 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
           <AddButton label="Add education" onClick={() => set("education", [...p.education, blankEducation])} />
         </div>
       </Card>
+      ) : null}
 
-      <Card>
+      {show("projects") ? (
+      <Card id="projects">
         <CardHeader title="Projects" description="Optional, great for freshers." action={<FolderGit2 className="size-5 text-brand-500" />} />
         <div className="space-y-4 p-5">
           {p.projects.map((pr, i) => (
@@ -192,16 +251,89 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
           <AddButton label="Add project" onClick={() => set("projects", [...p.projects, blankProject])} />
         </div>
       </Card>
+      ) : null}
 
-      <Card>
+      {show("certifications") ? (
+      <Card id="certifications">
         <CardHeader title="Certifications" description="Optional, one per line." action={<Award className="size-5 text-brand-500" />} />
         <div className="p-5">
           <Textarea value={p.certifications.join("\n")} onChange={(e) => set("certifications", e.target.value.split("\n"))} placeholder="AWS Certified Cloud Practitioner" />
         </div>
       </Card>
+      ) : null}
 
-      <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-4 md:bottom-0 border-t border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 md:-mx-8 md:px-8">{saveBar}</div>
+      {saveBar}
+      </div>
     </div>
+  );
+}
+
+const SECTIONS = [
+  { id: "about", label: "About you", icon: UserRound },
+  { id: "recruiters", label: "For recruiters", icon: IndianRupee },
+  { id: "skills", label: "Skills", icon: Wrench },
+  { id: "experience", label: "Experience", icon: Briefcase },
+  { id: "education", label: "Education", icon: GraduationCap },
+  { id: "projects", label: "Projects", icon: FolderGit2 },
+  { id: "certifications", label: "Certifications", icon: Award },
+] as const;
+
+type SectionId = (typeof SECTIONS)[number]["id"];
+
+/** Whether each section has enough in it to count as filled in (drives the checkmarks). */
+function sectionDone(p: ProfileInput): Record<SectionId, boolean> {
+  return {
+    about: Boolean(p.name && p.headline && p.phone),
+    recruiters: Boolean(p.expectedCtc || p.noticePeriod),
+    skills: p.skills.length >= 3,
+    experience: p.experience.some((e) => e.role || e.company),
+    education: p.education.some((e) => e.degree || e.school),
+    projects: p.projects.some((pr) => pr.name),
+    certifications: p.certifications.some(Boolean),
+  };
+}
+
+/** The list of sections. Click one to open it; a check shows which are filled in. */
+function SectionNav({ step, done, onSelect }: { step: number; done: Record<SectionId, boolean>; onSelect: (i: number) => void }) {
+  const item = (i: number, compact: boolean) => {
+    const { id, label, icon: Icon } = SECTIONS[i];
+    const on = i === step;
+    return (
+      <button
+        key={id}
+        type="button"
+        onClick={() => onSelect(i)}
+        aria-current={on ? "step" : undefined}
+        className={cn(
+          "flex items-center gap-2.5 rounded-xl text-sm font-medium transition-colors",
+          compact ? "shrink-0 px-3.5 py-2 ring-1" : "w-full px-3 py-2.5 text-left",
+          on
+            ? compact
+              ? "bg-ink text-white ring-ink"
+              : "bg-white text-slate-900 shadow-card ring-1 ring-slate-200"
+            : compact
+              ? "bg-white text-slate-600 ring-slate-200"
+              : "text-slate-600 hover:bg-white hover:text-slate-900",
+        )}
+      >
+        <Icon className={cn("size-4", on && compact ? "text-brand-400" : "text-brand-500")} />
+        <span className="flex-1">{label}</span>
+        {done[id] ? <CheckCircle2 className={cn("size-4", on && compact ? "text-emerald-300" : "text-emerald-500")} aria-label="Filled in" /> : null}
+      </button>
+    );
+  };
+
+  return (
+    <>
+      {/* Phones and tablets: a row of pills you can swipe. */}
+      <nav aria-label="Profile sections" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:hidden">
+        {SECTIONS.map((_, i) => item(i, true))}
+      </nav>
+      {/* Wide screens: a list beside the form. */}
+      <nav aria-label="Profile sections" className="hidden lg:block">
+        <div className="sticky top-24 space-y-1">{SECTIONS.map((_, i) => item(i, false))}</div>
+      </nav>
+    </>
   );
 }
 
@@ -239,7 +371,7 @@ function TagInput({ values, onChange, placeholder }: { values: string[]; onChang
       />
       {!values.length ? (
         <p className="flex w-full items-center gap-1 px-1 text-xs text-slate-500">
-          <Sparkles className="size-3 text-fuchsia-500" /> Tip: paste a comma-separated list to add many at once.
+          <Sparkles className="size-3 text-brand-500" /> Tip: paste a comma-separated list to add many at once.
         </p>
       ) : null}
     </div>

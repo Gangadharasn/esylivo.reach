@@ -127,9 +127,9 @@ export function SettingsForm({ v }: { v: Values }) {
       </Link>
 
       <Card id="autopilot">
-        <CardHeader title="Auto-apply" description="Let Esylivo JobHunt apply for you." action={<Zap className="size-5 text-fuchsia-500" />} />
+        <CardHeader title="Auto-apply" description="Let Esylivo JobHunt apply for you." action={<Zap className="size-5 text-brand-500" />} />
         <div className="space-y-4 p-5">
-          <label className="flex items-start gap-3 rounded-xl bg-gradient-to-r from-brand-50 to-fuchsia-50 p-4 ring-1 ring-brand-100">
+          <label className="flex items-start gap-3 rounded-xl bg-gradient-to-r from-brand-50 to-amber-50 p-4 ring-1 ring-brand-100">
             <input type="checkbox" name="autoSend" defaultChecked={v.autoSend} className="mt-0.5 size-4 rounded" />
             <span className="text-sm text-slate-700">
               <strong className="text-slate-900">Auto-apply to new matches.</strong> After every automatic search, email a tailored resume to each new post

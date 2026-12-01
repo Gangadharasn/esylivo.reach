@@ -63,7 +63,7 @@ export default async function ReferralsPage() {
     <>
       <PageHeader title="Refer & earn" description={`Invite friends. When a friend makes their first payment, you get $${REFERRAL_REWARD_USD} of credit.`} />
 
-      <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-800 to-fuchsia-700 p-6 text-white shadow-xl shadow-brand-900/20 sm:p-8">
+      <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-black via-neutral-950 to-brand-900 p-6 text-white shadow-xl shadow-brand-900/20 sm:p-8">
         <div className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]" />
         <div className="relative grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-center">
           <div>
@@ -154,7 +154,7 @@ export default async function ReferralsPage() {
             </ul>
           ) : (
             <div className="flex flex-col items-center px-5 py-12 text-center">
-              <span className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-50 to-fuchsia-50 ring-1 ring-brand-100">
+              <span className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-50 to-amber-50 ring-1 ring-brand-100">
                 <Gift className="size-6 text-brand-500" />
               </span>
               <p className="mt-3 max-w-xs text-sm text-slate-500">No referrals yet. Share your link and they&apos;ll show up here.</p>

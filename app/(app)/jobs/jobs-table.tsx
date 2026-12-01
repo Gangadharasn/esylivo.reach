@@ -1,12 +1,13 @@
 "use client";
 
-import { Bookmark, Briefcase, Check, Clock, ExternalLink, IndianRupee, Loader2, Mail, MapPin, Phone, Send, SkipForward, Trash2, Undo2 } from "lucide-react";
+import { Bookmark, Check, ExternalLink, Loader2, Mail, Phone, Send, SkipForward, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 
 import { StatusBadge } from "@/components/badges";
 import { CompanyLogo } from "@/components/company-logo";
 import { SourceLogo } from "@/components/source-logo";
+import { TechChip } from "@/components/tech-chip";
 import { Button } from "@/components/ui";
 import { sourceLabel } from "@/lib/sources";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,8 @@ export type JobRow = {
   company: string;
   /** Company website domain for the logo, when known. */
   companyDomain: string;
+  /** False when "company" is really the LinkedIn poster's name: don't look up a logo for it. */
+  companyLookup: boolean;
   logo: string;
   location: string;
   experience: string;
@@ -150,7 +153,7 @@ export function JobsTable({ rows, canSend }: { rows: JobRow[]; canSend: boolean 
         </label>
       ) : null}
 
-      <ul className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {rows.map((r) => (
           <JobCard
             key={r.id}
@@ -195,20 +198,20 @@ function JobCard({
   const canApplySite = r.source !== "LINKEDIN" && Boolean(r.applyUrl || r.url) && r.status !== "APPLIED";
   const company = r.company || r.authorName || "Company";
   const score = r.matchScore;
-  const scoreTone = score >= 70 ? "text-emerald-700 bg-emerald-50 ring-emerald-200" : score >= 40 ? "text-amber-700 bg-amber-50 ring-amber-200" : "text-slate-500 bg-slate-50 ring-slate-200";
+  const scoreTone = score >= 70 ? "bg-emerald-50 text-emerald-700" : score >= 40 ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-500";
 
   return (
     <li
       className={cn(
-        "group relative flex flex-col rounded-2xl border bg-white p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift",
-        selected ? "border-brand-400 ring-2 ring-brand-200" : "border-slate-200/80",
+        "group relative flex min-w-0 flex-col rounded-2xl bg-white p-5 ring-1 transition-all hover:-translate-y-0.5 hover:shadow-lift",
+        selected ? "ring-2 ring-brand-400" : "ring-slate-200/80",
         done && "opacity-80",
       )}
     >
-      {/* Header: logo, company, role, bookmark */}
-      <div className="flex items-start gap-3.5">
+      {/* Top: logo (with select) and the Save pill */}
+      <div className="flex items-start justify-between gap-3">
         <div className="relative">
-          <CompanyLogo name={company} src={r.logo} domain={r.companyDomain} size={52} />
+          <CompanyLogo name={company} src={r.logo} domain={r.companyDomain} lookup={r.companyLookup} size={44} className="rounded-xl ring-1 ring-slate-200" />
           {canEmail || canApplySite ? (
             <button
               type="button"
@@ -216,7 +219,7 @@ function JobCard({
               aria-label={selected ? `Unselect ${company}` : `Select ${company}`}
               aria-pressed={selected}
               className={cn(
-                "absolute -left-2 -top-2 flex size-5 items-center justify-center rounded-full border-2 border-white shadow transition-all",
+                "absolute -left-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border-2 border-white shadow transition-all",
                 selected ? "bg-brand-600 text-white" : "bg-slate-200 text-transparent opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100",
               )}
             >
@@ -224,15 +227,8 @@ function JobCard({
             </button>
           ) : null}
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[1.05rem] font-semibold leading-tight text-slate-900">{company}</p>
-          <Link href={`/jobs/${r.id}`} className="mt-1 line-clamp-2 text-sm leading-snug text-slate-500 hover:text-brand-700">
-            {r.jobTitle || r.content.slice(0, 80)}
-          </Link>
-        </div>
         <button
           type="button"
-          aria-label={saved ? "Remove from saved" : "Save job"}
           aria-pressed={saved}
           onClick={() =>
             startSave(async () => {
@@ -240,110 +236,88 @@ function JobCard({
               await setSavedAction(r.id, !saved);
             })
           }
-          className={cn("-mr-1 -mt-1 rounded-lg p-1.5 transition-colors", saved ? "text-brand-600" : "text-slate-800 hover:bg-slate-100")}
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+            saved ? "bg-slate-100 text-slate-900" : "text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-900",
+          )}
         >
-          <Bookmark className={cn("size-[22px]", saved && "fill-current")} strokeWidth={2} />
+          {saved ? "Saved" : "Save"}
+          <Bookmark className={cn("size-3.5", saved && "fill-current")} />
         </button>
       </div>
 
-      {/* Pay + match */}
-      <div className="mt-5 flex items-center justify-between gap-3">
-        <p className={cn("flex items-center text-lg font-semibold tracking-tight", r.salary ? "text-slate-900" : "text-base font-medium text-slate-400")}>
-          {r.salary ? (
-            <>
-              <IndianRupee className="size-[18px]" strokeWidth={2.5} />
-              {r.salary.replace(/^₹\s?/, "")}
-            </>
-          ) : (
-            "Salary not disclosed"
-          )}
-        </p>
-        <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ring-1", scoreTone)}>{score}% match</span>
+      {/* Company, age, title */}
+      <p className="mt-4 flex min-w-0 items-center gap-2 text-sm">
+        <span className="truncate font-medium text-slate-900">{company}</span>
+        {r.postedAgo ? <span className="shrink-0 text-xs text-slate-400">{r.postedAgo}</span> : null}
+        {r.status !== "NEW" ? <StatusBadge status={r.status} /> : null}
+      </p>
+      <Link href={`/jobs/${r.id}`} className="mt-1 line-clamp-2 text-xl font-medium leading-snug tracking-tight text-slate-900 hover:text-brand-700">
+        {r.jobTitle || r.content.slice(0, 80)}
+      </Link>
+
+      {/* Chips: match, experience, site, matching skills */}
+      <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-medium">
+        <span className={cn("rounded-md px-2.5 py-1 tabular-nums", scoreTone)}>{score}% match</span>
+        {r.experience ? <span className="rounded-md bg-slate-100 px-2.5 py-1 text-slate-700">{r.experience}</span> : null}
+        <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1 text-slate-700">
+          <SourceLogo source={r.source} size={16} /> {sourceLabel(r.source)}
+        </span>
+        {r.matchedSkills.slice(0, 3).map((sk) => (
+          <TechChip key={sk} skill={sk} />
+        ))}
       </div>
 
-      {/* Facts */}
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-500">
-        {r.location ? (
-          <span className="flex min-w-0 items-center gap-1.5">
-            <MapPin className="size-4 shrink-0" /> <span className="truncate">{r.location}</span>
-          </span>
-        ) : null}
-        {r.experience ? (
-          <span className="flex items-center gap-1.5">
-            <Briefcase className="size-4 shrink-0" /> {r.experience}
-          </span>
-        ) : null}
-        {r.postedAgo ? (
-          <span className="flex items-center gap-1.5">
-            <Clock className="size-4 shrink-0" /> {r.postedAgo}
-          </span>
-        ) : null}
-      </div>
-
-      {/* Skills you match */}
-      {r.matchedSkills.length ? (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {r.matchedSkills.slice(0, 4).map((sk) => (
-            <span key={sk} className="rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">
-              {sk}
-            </span>
-          ))}
-          {r.matchedSkills.length > 4 ? <span className="px-1 text-[11px] font-medium text-slate-400">+{r.matchedSkills.length - 4}</span> : null}
-        </div>
-      ) : null}
-
-      {/* Recruiter contact */}
+      {/* Recruiter contact, when the listing has one */}
       {r.emails.length || r.phones.length ? (
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
           {r.emails.slice(0, 1).map((e) => (
-            <a key={e} href={`mailto:${e}`} className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-200">
-              <Mail className="size-3.5 shrink-0 text-slate-400" /> <span className="truncate">{e}</span>
+            <a key={e} href={`mailto:${e}`} className="flex min-w-0 max-w-full items-center gap-1 hover:text-slate-900">
+              <Mail className="size-3.5 shrink-0" /> <span className="truncate">{e}</span>
             </a>
           ))}
           {r.phones.slice(0, 1).map((p) => (
-            <a key={p} href={`tel:${p}`} className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100">
+            <a key={p} href={`tel:${p}`} className="flex items-center gap-1 hover:text-slate-900">
               <Phone className="size-3.5 shrink-0" /> {p}
             </a>
           ))}
         </div>
       ) : null}
 
-      {/* Footer: where it was found + actions */}
-      <div className="mt-auto flex items-end justify-between gap-3 pt-5">
-        <div className="min-w-0">
-          <SourceLogo source={r.source} withLabel />
-          <p className="mt-1 truncate text-xs text-slate-400">{r.postedDate ? `Posted ${r.postedDate}` : "Recently posted"}</p>
-          {r.status !== "NEW" ? <StatusBadge status={r.status} /> : null}
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {canEmail ? (
-            <button
-              type="button"
-              onClick={onSend}
-              disabled={!canSend || pending}
-              title={canSend ? "Email your tailored resume" : "Connect Gmail in Settings"}
-              aria-label="Email tailored resume"
-              className="flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-brand-600 to-fuchsia-600 text-white shadow-glow transition-transform hover:scale-105 disabled:opacity-50"
-            >
-              {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-            </button>
-          ) : canApplySite ? (
-            <button
-              type="button"
-              onClick={onApplySite}
-              title={`Apply on ${sourceLabel(r.source)}`}
-              aria-label={`Apply on ${sourceLabel(r.source)}`}
-              className="flex size-10 items-center justify-center rounded-full bg-slate-900 text-white transition-transform hover:scale-105"
-            >
-              <ExternalLink className="size-4" />
-            </button>
-          ) : null}
-          <Link
-            href={`/jobs/${r.id}`}
-            className="rounded-full border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-900 transition-colors hover:border-slate-900 hover:bg-slate-900 hover:text-white"
-          >
-            View Job
-          </Link>
+      {/* Footer: pay and place, then actions */}
+      <div className="mt-auto pt-5">
+        <div className="flex items-end justify-between gap-3 border-t border-slate-100 pt-4">
+          <div className="min-w-0">
+            <p className={cn("truncate text-sm font-semibold", r.salary ? "text-slate-900" : "text-slate-400")}>{r.salary || "Salary not disclosed"}</p>
+            <p className="truncate text-xs text-slate-500">{r.location || "Location not listed"}</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {canEmail ? (
+              <button
+                type="button"
+                onClick={onSend}
+                disabled={!canSend || pending}
+                title={canSend ? "Email your tailored resume" : "Connect Gmail in Settings"}
+                aria-label="Email tailored resume"
+                className="flex size-9 items-center justify-center rounded-lg bg-brand-600 text-white transition-colors hover:bg-brand-700 disabled:opacity-50"
+              >
+                {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+              </button>
+            ) : canApplySite ? (
+              <button
+                type="button"
+                onClick={onApplySite}
+                title={`Apply on ${sourceLabel(r.source)}`}
+                aria-label={`Apply on ${sourceLabel(r.source)}`}
+                className="flex size-9 items-center justify-center rounded-lg text-slate-700 ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
+              >
+                <ExternalLink className="size-4" />
+              </button>
+            ) : null}
+            <Link href={`/jobs/${r.id}`} className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800">
+              View job
+            </Link>
+          </div>
         </div>
       </div>
     </li>

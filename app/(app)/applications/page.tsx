@@ -44,7 +44,7 @@ export default async function ApplicationsPage() {
                     </div>
                     <div className="shrink-0 text-right">
                       <p className="text-xs text-slate-500">{timeAgo(a.createdAt)}</p>
-                      {a.auto ? <span className="mt-1 inline-block rounded-full bg-fuchsia-50 px-2 py-0.5 text-[11px] text-fuchsia-700">auto</span> : null}
+                      {a.auto ? <span className="mt-1 inline-block rounded-full bg-brand-50 px-2 py-0.5 text-[11px] text-brand-700">auto</span> : null}
                       {a.test ? <span className="ml-1 mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">TEST · sent to you</span> : null}
                     </div>
                   </Link>
@@ -80,7 +80,7 @@ export default async function ApplicationsPage() {
                       <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", a.status === "SENT" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700")}>
                         {a.status !== "SENT" ? "Failed" : a.channel === "EMAIL" ? "Sent" : "Applied"}
                       </span>
-                      {a.auto ? <span className="ml-1.5 rounded-full bg-fuchsia-50 px-2 py-0.5 text-xs text-fuchsia-700">autopilot</span> : null}
+                      {a.auto ? <span className="ml-1.5 rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-700">autopilot</span> : null}
                       {a.test ? <span className="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">TEST · sent to you</span> : null}
                       {a.error ? <p className="mt-1 max-w-xs text-xs text-red-600">{a.error}</p> : null}
                     </td>

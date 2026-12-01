@@ -164,7 +164,7 @@ export function ProfileImport({ variant }: { variant: "modal" | "inline" }) {
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Set up your profile">
       <div className="relative w-full max-w-lg animate-fade-up overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
-        <div className="h-1.5 bg-gradient-to-r from-brand-600 via-fuchsia-500 to-pink-500" />
+        <div className="h-1.5 bg-gradient-to-r from-brand-600 via-brand-500 to-amber-400" />
         {!done ? (
           <button type="button" onClick={manual} aria-label="Close" className="absolute right-4 top-5 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
             <X className="size-5" />

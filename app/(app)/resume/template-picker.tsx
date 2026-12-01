@@ -1,78 +1,103 @@
 "use client";
 
-import { Check, Eye, LayoutTemplate } from "lucide-react";
+import { Check, Download, ExternalLink, Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 
-import { Card, CardHeader } from "@/components/ui";
 import { RESUME_TEMPLATES, type ResumeTemplate, type ResumeTemplateId } from "@/lib/resume-templates";
 import { cn } from "@/lib/utils";
 
 import { saveTemplateAction } from "./actions";
 
-export function TemplatePicker({ current }: { current: string }) {
+/** Template list on the left, live PDF of the user's own resume in the chosen template on the right. */
+export function ResumeStudio({ current }: { current: string }) {
   const [selected, setSelected] = useState(current);
-  const [, start] = useTransition();
+  const [loading, setLoading] = useState(true);
+  const [saving, start] = useTransition();
+  const active = RESUME_TEMPLATES.find((t) => t.id === selected) ?? RESUME_TEMPLATES[0];
+  const pdfUrl = `/api/jobs/general/resume?template=${active.id}`;
 
   const choose = (id: ResumeTemplateId) => {
+    if (id === selected) return;
     setSelected(id);
+    setLoading(true);
     start(() => saveTemplateAction(id));
   };
 
   return (
-    <Card>
-      <CardHeader
-        title="Resume template"
-        description="Used for every tailored resume. All templates are single-column and ATS-friendly."
-        action={<LayoutTemplate className="size-5 text-brand-500" />}
-      />
-      <div className="grid grid-cols-2 gap-3 p-4 sm:gap-4 sm:p-5 md:grid-cols-3 xl:grid-cols-5">
-        {RESUME_TEMPLATES.map((t) => {
-          const active = selected === t.id;
-          return (
-            <div
-              key={t.id}
-              className={cn(
-                "flex flex-col overflow-hidden rounded-xl ring-1 transition-shadow",
-                active ? "shadow-lg shadow-brand-600/10 ring-2 ring-brand-500" : "ring-slate-200 hover:shadow-md",
-              )}
-            >
-              <button type="button" onClick={() => choose(t.id)} className="relative block bg-slate-50 p-3 text-left" aria-label={`Use the ${t.name} template`}>
-                <MiniResume t={t} />
-                {active ? (
-                  <span className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-brand-600 text-white shadow">
-                    <Check className="size-3.5" />
-                  </span>
-                ) : null}
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <section aria-label="Templates">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="font-semibold text-slate-900">Choose a template</h2>
+          <p className="text-xs text-slate-500">All single-column and ATS-friendly</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+          {RESUME_TEMPLATES.map((t) => {
+            const on = t.id === active.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => choose(t.id)}
+                aria-pressed={on}
+                className={cn(
+                  "group flex flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 transition-all",
+                  on ? "shadow-lg shadow-brand-600/10 ring-2 ring-brand-500" : "ring-slate-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-slate-300",
+                )}
+              >
+                <span className="relative block bg-slate-50 p-3">
+                  <MiniResume t={t} />
+                  {on ? (
+                    <span className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-brand-600 text-white shadow">
+                      <Check className="size-3.5" />
+                    </span>
+                  ) : null}
+                </span>
+                <span className="block border-t border-slate-100 px-3 py-2.5">
+                  <span className="block text-sm font-semibold text-slate-900">{t.name}</span>
+                  <span className="mt-0.5 line-clamp-2 block text-xs text-slate-500">{t.description}</span>
+                </span>
               </button>
-              <div className="flex flex-1 flex-col p-3">
-                <p className="font-semibold text-slate-900">{t.name}</p>
-                <p className="mt-0.5 flex-1 text-xs text-slate-500">{t.description}</p>
-                <div className="mt-3 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => choose(t.id)}
-                    className={cn(
-                      "flex-1 rounded-lg px-2 py-1.5 text-xs font-medium",
-                      active ? "bg-brand-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50",
-                    )}
-                  >
-                    {active ? "Selected" : "Use"}
-                  </button>
-                  <a
-                    href={`/api/jobs/general/resume?template=${t.id}`}
-                    target="_blank"
-                    className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
-                    aria-label={`Preview the ${t.name} template`}
-                  >
-                    <Eye className="size-3.5" /> PDF
-                  </a>
-                </div>
-              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section aria-label="Preview" className="lg:sticky lg:top-20 lg:self-start">
+        <div className="overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Preview</p>
+              <p className="flex items-center gap-2 truncate font-semibold text-slate-900">
+                {active.name}
+                {saving ? <Loader2 className="size-3.5 animate-spin text-slate-400" /> : <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">Saved</span>}
+              </p>
             </div>
-          );
-        })}
-      </div>
-    </Card>
+            <div className="flex gap-2">
+              <a href={pdfUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">
+                <ExternalLink className="size-4" /> Open
+              </a>
+              <a href={pdfUrl} download className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800">
+                <Download className="size-4" /> Download
+              </a>
+            </div>
+          </div>
+          <div className="relative h-[70vh] min-h-[480px] bg-slate-100 lg:h-[calc(100dvh-12rem)]">
+            {loading ? (
+              <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-slate-500">
+                <Loader2 className="size-4 animate-spin" /> Building your resume…
+              </div>
+            ) : null}
+            <iframe
+              key={active.id}
+              src={`${pdfUrl}#toolbar=0&navpanes=0&view=FitH`}
+              title={`Your resume in the ${active.name} template`}
+              onLoad={() => setLoading(false)}
+              className={cn("size-full transition-opacity", loading ? "opacity-0" : "opacity-100")}
+            />
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }
 
