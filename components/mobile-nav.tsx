@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, ChevronDown, Coins, Gift, Loader2, GraduationCap, LayoutDashboard, LogOut, MailCheck, ScanText, Settings, UserRound } from "lucide-react";
+import { Briefcase, ChevronDown, Coins, FileText, Gift, Loader2, GraduationCap, LayoutDashboard, LogOut, MailCheck, ScanText, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -38,11 +38,11 @@ export function BottomNav({ newCount }: { newCount: number }) {
               href={href}
               className={cn("relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-brand-700" : "text-slate-500")}
             >
-              {active ? <span className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-gradient-to-r from-brand-600 to-fuchsia-600" /> : null}
+              {active ? <span className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-500" /> : null}
               <span className={cn("relative rounded-full px-3 py-1", active && "bg-brand-50")}>
                 <LinkIcon icon={Icon} className="size-5" />
                 {href === "/jobs" && newCount ? (
-                  <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-fuchsia-500 px-1 text-center text-[10px] font-semibold leading-4 text-white">
+                  <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-brand-500 px-1 text-center text-[10px] font-semibold leading-4 text-white">
                     {newCount > 99 ? "99+" : newCount}
                   </span>
                 ) : null}
@@ -98,7 +98,10 @@ export function UserMenu({ name, email, plan }: { name: string; email: string; p
             </div>
           </div>
           <Link href="/profile" className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
-            <UserRound className="size-4 text-slate-400" /> Profile & resume
+            <UserRound className="size-4 text-slate-400" /> Profile
+          </Link>
+          <Link href="/resume" className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+            <FileText className="size-4 text-slate-400" /> Resume
           </Link>
           <Link href="/referrals" className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
             <Gift className="size-4 text-slate-400" /> Refer & earn

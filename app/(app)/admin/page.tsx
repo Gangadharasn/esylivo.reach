@@ -163,7 +163,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         {apify.ok && apify.usage.limitUsd !== null ? (
           <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-100">
             <div
-              className={cn("h-full rounded-full", apifyPct > 85 ? "bg-red-500" : apifyPct > 60 ? "bg-amber-500" : "bg-gradient-to-r from-brand-600 to-fuchsia-600")}
+              className={cn("h-full rounded-full", apifyPct > 85 ? "bg-red-500" : apifyPct > 60 ? "bg-amber-500" : "bg-gradient-to-r from-brand-600 to-brand-500")}
               style={{ width: `${apifyPct}%` }}
             />
           </div>

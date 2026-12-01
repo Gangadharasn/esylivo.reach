@@ -54,7 +54,7 @@ export function StudyHub(props: StudyHubProps) {
             onClick={() => setTab(key)}
             className={cn(
               "flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors sm:flex-none",
-              tab === key ? "bg-gradient-to-r from-brand-600 to-fuchsia-600 text-white shadow" : "text-slate-600 hover:bg-slate-50",
+              tab === key ? "bg-gradient-to-r from-brand-600 to-brand-500 text-white shadow" : "text-slate-600 hover:bg-slate-50",
             )}
           >
             <Icon className="size-4" /> {label}
@@ -151,7 +151,7 @@ function QuestionsTab({
       {/* Filters */}
       <div className="space-y-4">
         <Card className="overflow-hidden">
-          <div className="bg-gradient-to-br from-[#1e1b4b] via-brand-700 to-fuchsia-600 p-5 text-white">
+          <div className="bg-gradient-to-br from-black via-neutral-950 to-brand-800 p-5 text-white">
             <p className="text-sm text-brand-100">{searching ? `Results for "${keyword}"` : "Your progress"}</p>
             <p className="mt-1 text-3xl font-semibold">{pct}%</p>
             <div className="mt-3 h-2 rounded-full bg-white/20">
@@ -180,7 +180,7 @@ function QuestionsTab({
           </div>
           {aiEnabled && searching ? (
             <Button variant="secondary" className="w-full" disabled={generating} onClick={() => generate({ keyword })}>
-              {generating ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4 text-fuchsia-600" />} Generate &ldquo;{keyword.slice(0, 24)}&rdquo; questions
+              {generating ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4 text-brand-600" />} Generate &ldquo;{keyword.slice(0, 24)}&rdquo; questions
             </Button>
           ) : null}
 
@@ -197,7 +197,7 @@ function QuestionsTab({
               </Select>
               {aiEnabled && jobId ? (
                 <Button variant="secondary" className="mt-2 w-full" disabled={generating} onClick={() => generate({ jobId })}>
-                  {generating ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4 text-fuchsia-600" />} Questions for this exact job
+                  {generating ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4 text-brand-600" />} Questions for this exact job
                 </Button>
               ) : null}
             </div>
@@ -226,7 +226,7 @@ function QuestionsTab({
                     >
                       {t.id.startsWith("custom:") ? <Sparkles className="mr-1 inline size-3" /> : null}
                       {t.name}
-                      {suggested.includes(t.id) && !on ? <span className="ml-1 text-fuchsia-500">•</span> : null}
+                      {suggested.includes(t.id) && !on ? <span className="ml-1 text-brand-500">•</span> : null}
                     </button>
                     {t.id.startsWith("custom:") ? (
                       <button
@@ -317,7 +317,7 @@ function QuestionsTab({
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{q.topicName}</span>
                       <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset", LEVEL_STYLE[q.level])}>{LEVEL_LABELS[q.level]}</span>
-                      {q.custom ? <span className="rounded-full bg-fuchsia-50 px-2 py-0.5 text-[11px] font-medium text-fuchsia-700">AI</span> : null}
+                      {q.custom ? <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700">AI</span> : null}
                     </div>
                   </div>
                   <ChevronDown className={cn("mt-1 size-5 shrink-0 text-slate-400 transition-transform", isOpen && "rotate-180")} />

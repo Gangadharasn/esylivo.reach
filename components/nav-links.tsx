@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, Gift, GraduationCap, LayoutDashboard, MailCheck, ScanText, ShieldCheck, UserRound } from "lucide-react";
+import { Briefcase, FileText, Gift, GraduationCap, LayoutDashboard, MailCheck, ScanText, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -19,7 +19,8 @@ const GROUPS = [
   {
     title: "Get ready",
     links: [
-      { href: "/profile", label: "Profile & resume", icon: UserRound },
+      { href: "/profile", label: "Profile", icon: UserRound },
+      { href: "/resume", label: "Resume", icon: FileText },
       { href: "/ats", label: "ATS check", icon: ScanText },
       { href: "/study", label: "Interview prep", icon: GraduationCap },
     ],
@@ -56,7 +57,7 @@ export function NavLinks({ newCount, admin = false }: { newCount: number; admin?
                   <LinkIcon icon={Icon} className={cn("size-[18px] shrink-0", active ? "text-brand-600" : "text-slate-400 group-hover:text-slate-600")} />
                   <span className="flex-1">{label}</span>
                   {href === "/jobs" && newCount ? (
-                    <span title={`${newCount} jobs to apply to`} className="rounded-full bg-gradient-to-r from-brand-600 to-fuchsia-600 px-2 py-0.5 text-[11px] font-semibold leading-none text-white">
+                    <span title={`${newCount} jobs to apply to`} className="rounded-full bg-gradient-to-r from-brand-600 to-brand-500 px-2 py-0.5 text-[11px] font-semibold leading-none text-white">
                       {newCount > 99 ? "99+" : newCount}
                     </span>
                   ) : null}

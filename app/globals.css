@@ -4,23 +4,23 @@
 @theme {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  --color-brand-50: #f4f3ff;
-  --color-brand-100: #ebe9fe;
-  --color-brand-200: #d9d6fe;
-  --color-brand-300: #bdb4fe;
-  --color-brand-400: #9b8afb;
-  --color-brand-500: #7a5af8;
-  --color-brand-600: #6938ef;
-  --color-brand-700: #5925dc;
-  --color-brand-800: #4a1fb8;
-  --color-brand-900: #3e1c96;
-  --color-brand-950: #1a0f4d;
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-300: #fdba74;
+  --color-brand-400: #fb923c;
+  --color-brand-500: #fc7819;
+  --color-brand-600: #ea580c;
+  --color-brand-700: #c2410c;
+  --color-brand-800: #9a3412;
+  --color-brand-900: #7c2d12;
+  --color-brand-950: #431407;
 
-  --color-ink: #0b0b1f;
+  --color-ink: #0a0a0a;
 
   --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
   --shadow-lift: 0 12px 32px -12px rgb(16 24 40 / 0.18), 0 4px 8px -4px rgb(16 24 40 / 0.06);
-  --shadow-glow: 0 10px 40px -10px rgb(105 56 239 / 0.55);
+  --shadow-glow: 0 10px 40px -10px rgb(234 88 12 / 0.45);
 
   --animate-float: float 6s ease-in-out infinite;
   --animate-float-slow: float 9s ease-in-out infinite;
@@ -89,14 +89,14 @@ body {
 }
 
 @utility text-gradient {
-  background-image: linear-gradient(100deg, #a78bfa 0%, #e879f9 45%, #f472b6 100%);
+  background-image: linear-gradient(100deg, #fdba74 0%, #fc7819 50%, #fb923c 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 @utility text-gradient-dark {
-  background-image: linear-gradient(100deg, #6938ef 0%, #c026d3 60%, #db2777 100%);
+  background-image: linear-gradient(100deg, #c2410c 0%, #ea580c 55%, #fc7819 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -110,4 +110,83 @@ body {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---- Auth pages (components/auth/sign-in.tsx): staggered blur-in entrance ---- */
+@keyframes fadeSlideIn {
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0px);
+  }
+}
+@keyframes slideRightIn {
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateX(0px);
+  }
+}
+@keyframes testimonialIn {
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0px) scale(1);
+  }
+}
+
+.animate-element {
+  opacity: 0;
+  filter: blur(4px);
+  transform: translateY(12px);
+  animation: fadeSlideIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.animate-slide-right {
+  opacity: 0;
+  filter: blur(4px);
+  transform: translateX(-24px);
+  animation: slideRightIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.animate-testimonial {
+  opacity: 0;
+  filter: blur(4px);
+  transform: translateY(16px) scale(0.96);
+  animation: testimonialIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-delay-100 { animation-delay: 0.1s; }
+.animate-delay-200 { animation-delay: 0.2s; }
+.animate-delay-300 { animation-delay: 0.3s; }
+.animate-delay-400 { animation-delay: 0.4s; }
+.animate-delay-500 { animation-delay: 0.5s; }
+.animate-delay-600 { animation-delay: 0.6s; }
+.animate-delay-700 { animation-delay: 0.7s; }
+.animate-delay-800 { animation-delay: 0.8s; }
+.animate-delay-900 { animation-delay: 0.9s; }
+.animate-delay-1000 { animation-delay: 1s; }
+.animate-delay-1200 { animation-delay: 1.2s; }
+.animate-delay-1400 { animation-delay: 1.4s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-element,
+  .animate-slide-right,
+  .animate-testimonial {
+    animation: none;
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* Side panel sliding in from the right (Jobs page search settings). */
+@keyframes drawerIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.animate-drawer-in {
+  animation: drawerIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }

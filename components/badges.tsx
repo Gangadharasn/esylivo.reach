@@ -47,7 +47,7 @@ export function Avatar({ name, src, size = 36 }: { name: string; src?: string; s
     <img src={src} alt="" width={size} height={size} className="shrink-0 rounded-full bg-slate-100 object-cover" style={{ width: size, height: size }} referrerPolicy="no-referrer" />
   ) : (
     <span
-      className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-fuchsia-100 text-xs font-semibold text-brand-700"
+      className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-amber-100 text-xs font-semibold text-brand-700"
       style={{ width: size, height: size }}
     >
       {initials || "?"}

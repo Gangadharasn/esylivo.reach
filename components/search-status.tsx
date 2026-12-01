@@ -38,18 +38,15 @@ export function SearchStatus(s: SearchStatusProps) {
 
   if (s.outOfCredits && !running) {
     return (
-      <div className="flex flex-col gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <Coins className="mt-0.5 size-5 shrink-0" />
-          <div>
-            <p className="font-medium">You&apos;re out of search credits ({s.credits} left)</p>
-            <p>Automatic job search is paused. Upgrade to Pro to keep finding new jobs. Your saved jobs and applications stay here.</p>
-          </div>
-        </div>
-        <Link href="/billing" className="shrink-0 rounded-lg bg-gradient-to-r from-brand-600 to-fuchsia-600 px-4 py-2 text-center font-medium text-white">
-          Upgrade
-        </Link>
-      </div>
+      <p className="flex items-center gap-2.5 rounded-xl bg-white px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-200">
+        <Coins className="size-4 shrink-0 text-slate-400" />
+        <span>
+          New searches are paused: {s.credits} of credit isn&apos;t enough for one. Your jobs and applications stay here.{" "}
+          <Link href="/billing" className="font-medium text-slate-900 underline underline-offset-2">
+            Add credit
+          </Link>
+        </span>
+      </p>
     );
   }
 
@@ -64,7 +61,7 @@ export function SearchStatus(s: SearchStatusProps) {
     <div
       className={cn(
         "flex flex-col gap-3 rounded-xl px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between",
-        running ? "bg-gradient-to-r from-brand-600 to-fuchsia-600 text-white" : s.status === "error" ? "bg-red-50 text-red-800 ring-1 ring-red-200" : "bg-white ring-1 ring-slate-200",
+        running ? "bg-gradient-to-r from-brand-600 to-brand-500 text-white" : s.status === "error" ? "bg-red-50 text-red-800 ring-1 ring-red-200" : "bg-white ring-1 ring-slate-200",
       )}
     >
       <div className="flex items-start gap-3">
@@ -75,7 +72,7 @@ export function SearchStatus(s: SearchStatusProps) {
         ) : s.lastSearch ? (
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-500" />
         ) : (
-          <Sparkles className="mt-0.5 size-5 shrink-0 text-fuchsia-500" />
+          <Sparkles className="mt-0.5 size-5 shrink-0 text-brand-500" />
         )}
         <div>
           {running ? (
@@ -102,7 +99,7 @@ export function SearchStatus(s: SearchStatusProps) {
           ) : (
             <>
               <p className="font-medium text-slate-900">Your first search starts automatically</p>
-              <p className="text-slate-500">{s.queries.length ? `We'll look for: ${s.queries.join(" · ")}` : "Add job keywords below, or a headline and skills to your profile."}</p>
+              <p className="text-slate-500">{s.queries.length ? `We'll look for: ${s.queries.join(" · ")}` : "Add job keywords in Settings, or a headline and skills to your profile."}</p>
             </>
           )}
           {message ? <p className="mt-1 font-medium">{message}</p> : null}

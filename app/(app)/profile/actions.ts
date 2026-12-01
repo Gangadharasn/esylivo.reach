@@ -6,7 +6,6 @@ import { after } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { autoSearchDue, claimSearch, rescorePosts, runSearch } from "@/lib/search";
-import { templateById } from "@/lib/resume-templates";
 import { canonicalSkill } from "@/lib/skills";
 import { fieldErrors, profileSchema, type ProfileInput } from "@/lib/validators";
 
@@ -43,10 +42,4 @@ export async function saveProfileAction(input: ProfileInput) {
   if (updated && !updated.lastSearchAt && autoSearchDue(updated) && (await claimSearch(user.id))) after(() => runSearch(user.id));
   revalidatePath("/", "layout");
   return { ok: true as const };
-}
-
-export async function saveTemplateAction(id: string) {
-  const user = await requireUser();
-  await prisma.user.update({ where: { id: user.id }, data: { resumeTemplate: templateById(id).id } });
-  revalidatePath("/profile");
 }

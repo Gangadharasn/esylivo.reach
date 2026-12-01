@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 
+import { PreferencesForm } from "@/app/(app)/jobs/preferences-form";
 import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { googleConfigured } from "@/lib/google";
+import { formatCredits } from "@/lib/pricing";
+import { searchCostEstimate, searchKeywords } from "@/lib/search";
+import { parseSources } from "@/lib/sources";
 import { DEFAULT_BODY, DEFAULT_SUBJECT } from "@/lib/templates";
 
 import { SettingsForm } from "./settings-form";
@@ -22,7 +26,24 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const { gmail } = await searchParams;
   return (
     <>
-      <PageHeader title="Settings" description="Connect Gmail and decide how much to automate." />
+      <PageHeader title="Settings" description="What to search for, how to apply, and how much to automate." />
+      <div className="mb-6">
+        <PreferencesForm
+          section
+          p={{
+            jobKeywords: user.jobKeywords,
+            suggested: searchKeywords({ ...user, jobKeywords: "" }).join("\n") || "react developer\nnode.js developer",
+            jobLocation: user.jobLocation,
+            postedLimit: user.postedLimit,
+            postsPerQuery: user.postsPerQuery,
+            jobsOnly: user.jobsOnly,
+            autoSearch: user.autoSearch,
+            jobSources: parseSources(user.jobSources),
+            costEstimate: formatCredits(searchCostEstimate(user)),
+            credits: formatCredits(user.creditMicros),
+          }}
+        />
+      </div>
       <SettingsForm
         v={{
           gmailEmail: user.gmailRefreshToken ? user.gmailEmail : "",

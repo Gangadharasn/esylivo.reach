@@ -77,7 +77,7 @@ export function Composer({
         </Button>
         {aiAvailable ? (
           <Button variant="secondary" onClick={rewrite} disabled={writing || pending}>
-            {writing ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4 text-fuchsia-600" />} Write with AI
+            {writing ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4 text-brand-600" />} Write with AI
           </Button>
         ) : null}
         {!canSend ? <span className="text-sm text-amber-700">Connect Gmail in Settings to send.</span> : null}

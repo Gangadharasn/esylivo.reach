@@ -107,7 +107,7 @@ function RunButton() {
 function EmptyState() {
   return (
     <Card className="flex flex-col items-center px-6 py-16 text-center">
-      <span className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-fuchsia-600 text-white shadow-lg">
+      <span className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-brand-500 text-white shadow-lg">
         <ScanText className="size-7" />
       </span>
       <p className="mt-4 font-semibold text-slate-900">Your ATS score appears here</p>
