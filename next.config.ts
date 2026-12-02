@@ -16,11 +16,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/**": ["./assets/fonts/**"] },
   images: { remotePatterns: [{ protocol: "https", hostname: "lh3.googleusercontent.com" }] },
   async headers() {
-    return [
-      { source: "/:path*", headers: securityHeaders },
-      // The Resume page previews the PDF in a frame on our own pages; other sites still can't frame it.
-      { source: "/api/jobs/:id/resume", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
-    ];
+    return [{ source: "/:path*", headers: securityHeaders }];
   },
 };
 

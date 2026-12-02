@@ -3,10 +3,11 @@
 import { ArrowLeft, ArrowRight, Award, Briefcase, CheckCircle2, FileText, FolderGit2, GraduationCap, IndianRupee, Loader2, Plus, Save, Sparkles, Trash2, UserRound, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { Button, Card, CardHeader, Field, Input, Textarea } from "@/components/ui";
 import type { Education, Experience, Profile, Project } from "@/lib/profile";
+import { canonicalSkill } from "@/lib/skills";
 import { cn } from "@/lib/utils";
 import type { ProfileInput } from "@/lib/validators";
 
@@ -146,7 +147,7 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
           </Field>
           <div className="sm:col-span-2">
             <Field label="Summary" htmlFor="summary" hint="2–3 sentences about what you do best. Each resume adds a line aimed at the job.">
-              <Textarea id="summary" value={p.summary} onChange={(e) => set("summary", e.target.value)} />
+              <AutoTextarea id="summary" value={p.summary} onChange={(e) => set("summary", e.target.value)} />
             </Field>
           </div>
         </div>
@@ -189,66 +190,76 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
 
       {show("experience") ? (
       <Card id="experience">
-        <CardHeader title="Experience" action={<Briefcase className="size-5 text-brand-500" />} />
+        <CardHeader
+          title="Experience"
+          description="Newest first. Each line of the description becomes a bullet point."
+          action={<AddButton label="Add experience" onClick={() => set("experience", [blankExperience, ...p.experience])} />}
+        />
         <div className="space-y-4 p-5">
           {p.experience.map((e, i) => (
             <div key={i} className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-100">
+              <EntryHeader label={e.role || e.company || "New experience"} onRemove={() => removeItem("experience", i)} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Input value={e.role} onChange={(ev) => setItem("experience", i, { role: ev.target.value })} placeholder="Role, e.g. Software Engineer" aria-label="Role" />
                 <Input value={e.company} onChange={(ev) => setItem("experience", i, { company: ev.target.value })} placeholder="Company" aria-label="Company" />
                 <Input value={e.start} onChange={(ev) => setItem("experience", i, { start: ev.target.value })} placeholder="Start, e.g. Jan 2022" aria-label="Start" />
                 <Input value={e.end} onChange={(ev) => setItem("experience", i, { end: ev.target.value })} placeholder="End, e.g. Present" aria-label="End" />
               </div>
-              <Textarea
+              <AutoTextarea
                 className="mt-3"
                 value={e.bullets.join("\n")}
                 onChange={(ev) => setItem("experience", i, { bullets: ev.target.value.split("\n") })}
                 placeholder={"One achievement per line\nBuilt a React dashboard used by 5,000 users\nCut API response time by 40% with Redis caching"}
                 aria-label="Achievements"
               />
-              <RemoveButton onClick={() => removeItem("experience", i)} />
             </div>
           ))}
-          <AddButton label="Add experience" onClick={() => set("experience", [...p.experience, blankExperience])} />
         </div>
       </Card>
       ) : null}
 
       {show("education") ? (
       <Card id="education">
-        <CardHeader title="Education" action={<GraduationCap className="size-5 text-brand-500" />} />
+        <CardHeader
+          title="Education"
+          description="Most recent first."
+          action={<AddButton label="Add education" onClick={() => set("education", [blankEducation, ...p.education])} />}
+        />
         <div className="space-y-4 p-5">
           {p.education.map((e, i) => (
             <div key={i} className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-100">
+              <EntryHeader label={e.degree || e.school || "New education"} onRemove={() => removeItem("education", i)} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Input value={e.degree} onChange={(ev) => setItem("education", i, { degree: ev.target.value })} placeholder="Degree, e.g. B.E. Computer Science" aria-label="Degree" />
                 <Input value={e.school} onChange={(ev) => setItem("education", i, { school: ev.target.value })} placeholder="College / University" aria-label="College" />
                 <Input value={e.year} onChange={(ev) => setItem("education", i, { year: ev.target.value })} placeholder="Year, e.g. 2018 – 2022" aria-label="Year" />
                 <Input value={e.score} onChange={(ev) => setItem("education", i, { score: ev.target.value })} placeholder="CGPA / % (optional)" aria-label="Score" />
               </div>
-              <RemoveButton onClick={() => removeItem("education", i)} />
             </div>
           ))}
-          <AddButton label="Add education" onClick={() => set("education", [...p.education, blankEducation])} />
         </div>
       </Card>
       ) : null}
 
       {show("projects") ? (
       <Card id="projects">
-        <CardHeader title="Projects" description="Optional, great for freshers." action={<FolderGit2 className="size-5 text-brand-500" />} />
+        <CardHeader
+          title="Projects"
+          description="Optional, great for freshers. Newest first."
+          action={<AddButton label="Add project" onClick={() => set("projects", [blankProject, ...p.projects])} />}
+        />
         <div className="space-y-4 p-5">
           {p.projects.map((pr, i) => (
             <div key={i} className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-100">
+              <EntryHeader label={pr.name || "New project"} onRemove={() => removeItem("projects", i)} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Input value={pr.name} onChange={(ev) => setItem("projects", i, { name: ev.target.value })} placeholder="Project name" aria-label="Project name" />
                 <Input value={pr.tech} onChange={(ev) => setItem("projects", i, { tech: ev.target.value })} placeholder="Tech used, e.g. Next.js, MongoDB" aria-label="Tech" />
               </div>
-              <Textarea className="mt-3 min-h-16" value={pr.description} onChange={(ev) => setItem("projects", i, { description: ev.target.value })} placeholder="What it does and your part in it" aria-label="Description" />
-              <RemoveButton onClick={() => removeItem("projects", i)} />
+              <AutoTextarea className="mt-3" value={pr.description} onChange={(ev) => setItem("projects", i, { description: ev.target.value })} placeholder="What it does and your part in it" aria-label="Description" />
             </div>
           ))}
-          <AddButton label="Add project" onClick={() => set("projects", [...p.projects, blankProject])} />
+          {!p.projects.length ? <p className="py-6 text-center text-sm text-slate-500">No projects yet. Use Add project to add one.</p> : null}
         </div>
       </Card>
       ) : null}
@@ -257,7 +268,7 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
       <Card id="certifications">
         <CardHeader title="Certifications" description="Optional, one per line." action={<Award className="size-5 text-brand-500" />} />
         <div className="p-5">
-          <Textarea value={p.certifications.join("\n")} onChange={(e) => set("certifications", e.target.value.split("\n"))} placeholder="AWS Certified Cloud Practitioner" />
+          <AutoTextarea value={p.certifications.join("\n")} onChange={(e) => set("certifications", e.target.value.split("\n"))} placeholder="AWS Certified Cloud Practitioner" />
         </div>
       </Card>
       ) : null}
@@ -339,12 +350,36 @@ function SectionNav({ step, done, onSelect }: { step: number; done: Record<Secti
 
 function TagInput({ values, onChange, placeholder }: { values: string[]; onChange: (v: string[]) => void; placeholder: string }) {
   const [draft, setDraft] = useState("");
+  const [note, setNote] = useState("");
+  /**
+   * Adds typed skills under their standard name ("node" -> "Node.js", as saving does) and says when
+   * one is already in the list, so nothing silently disappears.
+   */
   const add = (raw: string) => {
-    const items = raw.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
-    if (items.length) onChange([...new Set([...values, ...items])]);
+    const typed = raw.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
     setDraft("");
+    if (!typed.length) return;
+    const have = new Set(values.map((v) => v.toLowerCase()));
+    const added: string[] = [];
+    const dupes: string[] = [];
+    for (const t of typed) {
+      const name = canonicalSkill(t);
+      if (have.has(name.toLowerCase())) dupes.push(name);
+      else {
+        have.add(name.toLowerCase());
+        added.push(name);
+      }
+    }
+    if (added.length) onChange([...values, ...added]);
+    setNote(dupes.length ? `Already in your skills: ${[...new Set(dupes)].join(", ")}` : "");
   };
+  // Keep half-typed text when the box closes (e.g. switching to another section).
+  const pending = useRef({ draft, add });
+  pending.current = { draft, add };
+  useEffect(() => () => pending.current.add(pending.current.draft), []);
+
   return (
+    <div>
     <div className="flex flex-wrap gap-2 rounded-lg border border-slate-300 bg-white p-2 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100">
       {values.map((v) => (
         <span key={v} className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-1 pl-3 pr-1.5 text-sm font-medium text-brand-700">
@@ -375,21 +410,47 @@ function TagInput({ values, onChange, placeholder }: { values: string[]; onChang
         </p>
       ) : null}
     </div>
+      <p className="mt-2 text-xs text-slate-500" aria-live="polite">
+        {note ? <span className="font-medium text-amber-700">{note}. </span> : null}
+        Press Enter or type a comma to add a skill. {values.length}/80.
+      </p>
+    </div>
   );
 }
 
 function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <Button type="button" variant="secondary" onClick={onClick}>
+    <Button type="button" variant="secondary" onClick={onClick} className="shrink-0 px-3 py-2">
       <Plus className="size-4" /> {label}
     </Button>
   );
 }
 
-function RemoveButton({ onClick }: { onClick: () => void }) {
+/** Top row of an experience/education/project entry: what it is, and Remove in the corner. */
+function EntryHeader({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="mt-2 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-red-600">
-      <Trash2 className="size-3.5" /> Remove
-    </button>
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <p className="min-w-0 truncate text-sm font-semibold text-slate-700">{label}</p>
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Remove ${label}`}
+        className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
+      >
+        <Trash2 className="size-3.5" /> Remove
+      </button>
+    </div>
   );
+}
+
+/** A textarea that grows with its text instead of scrolling. */
+function AutoTextarea({ className, value, ...props }: React.ComponentProps<"textarea">) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [value]);
+  return <Textarea ref={ref} value={value} rows={4} className={cn("resize-none overflow-hidden leading-relaxed", className)} {...props} />;
 }

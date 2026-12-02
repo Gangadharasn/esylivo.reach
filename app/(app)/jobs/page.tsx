@@ -122,7 +122,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
             </div>
             <SearchDrawer
               iconOnly
-              openByDefault={!user.lastSearchAt && !searchKeywords(user).length}
+              openByDefault={!user.lastSearchAt}
+              firstTime={!user.lastSearchAt}
               p={{
                 jobKeywords: user.jobKeywords,
                 suggested: searchKeywords({ ...user, jobKeywords: "" }).join("\n") || "react developer\nnode.js developer",

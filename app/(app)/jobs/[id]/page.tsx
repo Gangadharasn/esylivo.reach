@@ -36,6 +36,7 @@ import { cn, timeAgo } from "@/lib/utils";
 
 import { ApplyOnSite } from "./apply-on-site";
 import { Composer } from "./composer";
+import { SaveJob } from "./save-job";
 
 export const metadata: Metadata = { title: "Review job" };
 
@@ -116,13 +117,16 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
                 <Mail className="size-4" /> Email the recruiter
               </a>
             ) : null}
-            <a
-              href={`/api/jobs/${post.id}/resume`}
-              target="_blank"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
-            >
-              <FileText className="size-4" /> Tailored resume
-            </a>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <a
+                href={`/api/jobs/${post.id}/resume`}
+                target="_blank"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
+              >
+                <FileText className="size-4" /> Tailored resume
+              </a>
+              <SaveJob postId={post.id} saved={post.saved} />
+            </div>
           </div>
         </div>
 

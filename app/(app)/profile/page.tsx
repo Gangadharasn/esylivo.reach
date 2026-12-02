@@ -1,4 +1,6 @@
 import { ArrowRight, CheckCircle2, FileText, FileUp, MapPin } from "lucide-react";
+import { createHash } from "node:crypto";
+
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -98,7 +100,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </section>
       </details>
 
-      <ProfileEditor initial={profile} />
+      {/* Keyed on the saved data so the form reloads after an import (it keeps its own state otherwise). */}
+      <ProfileEditor key={createHash("sha1").update(JSON.stringify(profile)).digest("hex")} initial={profile} />
     </>
   );
 }

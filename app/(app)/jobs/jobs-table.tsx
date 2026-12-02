@@ -1,8 +1,8 @@
 "use client";
 
-import { Bookmark, Check, ExternalLink, Loader2, Mail, Phone, Send, SkipForward, Trash2, Undo2 } from "lucide-react";
+import { Bookmark, Briefcase, Check, ExternalLink, Loader2, Mail, MoreVertical, Phone, Send, SquareArrowOutUpRight, SkipForward, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
-import { useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 
 import { StatusBadge } from "@/components/badges";
 import { CompanyLogo } from "@/components/company-logo";
@@ -13,6 +13,7 @@ import { sourceLabel } from "@/lib/sources";
 import { cn } from "@/lib/utils";
 
 import { bulkSendAction, deletePostsAction, markAppliedOnSiteAction, sendAction, setSavedAction, setStatusAction } from "./actions";
+import { OPEN_SEARCH_SETTINGS } from "./search-drawer";
 
 export type JobRow = {
   id: string;
@@ -101,7 +102,14 @@ export function JobsTable({ rows, canSend }: { rows: JobRow[]; canSend: boolean 
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center">
         <p className="font-semibold text-slate-900">No jobs here yet</p>
-        <p className="mt-1 text-sm text-slate-500">New jobs appear here after each search. Try changing the filters.</p>
+        <p className="mt-1 text-sm text-slate-500">New jobs appear here after each search. Set what to look for, or try changing the filters.</p>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH_SETTINGS))}
+          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
+        >
+          <SlidersHorizontal className="size-4" /> Set up job search
+        </button>
       </div>
     );
   }
@@ -191,8 +199,6 @@ function JobCard({
   onSend: () => void;
   onApplySite: () => void;
 }) {
-  const [saved, setSaved] = useOptimistic(r.saved);
-  const [, startSave] = useTransition();
   const done = r.status === "SENT" || r.status === "APPLIED";
   const canEmail = r.emails.length > 0 && r.status !== "SENT";
   const canApplySite = r.source !== "LINKEDIN" && Boolean(r.applyUrl || r.url) && r.status !== "APPLIED";
@@ -203,15 +209,19 @@ function JobCard({
   return (
     <li
       className={cn(
-        "group relative flex min-w-0 flex-col rounded-2xl bg-white p-5 ring-1 transition-all hover:-translate-y-0.5 hover:shadow-lift",
+        "group relative flex min-w-0 flex-col rounded-2xl bg-white p-5 ring-1 transition-all hover:-translate-y-0.5 hover:shadow-lift has-[[aria-expanded=true]]:z-30",
         selected ? "ring-2 ring-brand-400" : "ring-slate-200/80",
         done && "opacity-80",
       )}
     >
-      {/* Top: logo (with select) and the Save pill */}
+      {/* Top: logo (with select), match and the ⋮ menu */}
       <div className="flex items-start justify-between gap-3">
         <div className="relative">
           <CompanyLogo name={company} src={r.logo} domain={r.companyDomain} lookup={r.companyLookup} size={44} className="rounded-xl ring-1 ring-slate-200" />
+          {/* Where the job was found, as a small badge on the logo's corner. */}
+          <span className="absolute -bottom-1.5 -right-1.5 flex" title={`Found on ${sourceLabel(r.source)}`}>
+            <SourceLogo source={r.source} size={16} />
+          </span>
           {canEmail || canApplySite ? (
             <button
               type="button"
@@ -227,23 +237,12 @@ function JobCard({
             </button>
           ) : null}
         </div>
-        <button
-          type="button"
-          aria-pressed={saved}
-          onClick={() =>
-            startSave(async () => {
-              setSaved(!saved);
-              await setSavedAction(r.id, !saved);
-            })
-          }
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-            saved ? "bg-slate-100 text-slate-900" : "text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-900",
-          )}
-        >
-          {saved ? "Saved" : "Save"}
-          <Bookmark className={cn("size-3.5", saved && "fill-current")} />
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <span className={cn("rounded-md px-2 py-1 text-xs font-semibold tabular-nums", scoreTone)} title="How well this job matches your skills">
+            {score}%
+          </span>
+          <CardMenu r={r} canEmail={canEmail} canApplySite={canApplySite} canSend={canSend} pending={pending} busy={busy} onSend={onSend} onApplySite={onApplySite} />
+        </div>
       </div>
 
       {/* Company, age, title */}
@@ -256,17 +255,23 @@ function JobCard({
         {r.jobTitle || r.content.slice(0, 80)}
       </Link>
 
-      {/* Chips: match, experience, site, matching skills */}
-      <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-medium">
-        <span className={cn("rounded-md px-2.5 py-1 tabular-nums", scoreTone)}>{score}% match</span>
-        {r.experience ? <span className="rounded-md bg-slate-100 px-2.5 py-1 text-slate-700">{r.experience}</span> : null}
-        <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1 text-slate-700">
-          <SourceLogo source={r.source} size={16} /> {sourceLabel(r.source)}
-        </span>
-        {r.matchedSkills.slice(0, 3).map((sk) => (
-          <TechChip key={sk} skill={sk} />
-        ))}
-      </div>
+      {r.experience ? (
+        <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
+          <Briefcase className="size-3.5 shrink-0" /> {r.experience}
+        </p>
+      ) : null}
+
+      {/* A taste of the description, so you can judge the job before opening it */}
+      {r.content ? <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-slate-600">{snippet(r.content, [r.jobTitle, company])}</p> : null}
+
+      {/* Your skills that this job asks for */}
+      {r.matchedSkills.length ? (
+        <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-medium">
+          {r.matchedSkills.slice(0, 4).map((sk) => (
+            <TechChip key={sk} skill={sk} />
+          ))}
+        </div>
+      ) : null}
 
       {/* Recruiter contact, when the listing has one */}
       {r.emails.length || r.phones.length ? (
@@ -284,7 +289,7 @@ function JobCard({
         </div>
       ) : null}
 
-      {/* Footer: pay and place, then actions */}
+      {/* Footer: pay and place, then the main action */}
       <div className="mt-auto pt-5">
         <div className="flex items-end justify-between gap-3 border-t border-slate-100 pt-4">
           <div className="min-w-0">
@@ -292,28 +297,6 @@ function JobCard({
             <p className="truncate text-xs text-slate-500">{r.location || "Location not listed"}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            {canEmail ? (
-              <button
-                type="button"
-                onClick={onSend}
-                disabled={!canSend || pending}
-                title={canSend ? "Email your tailored resume" : "Connect Gmail in Settings"}
-                aria-label="Email tailored resume"
-                className="flex size-9 items-center justify-center rounded-lg bg-brand-600 text-white transition-colors hover:bg-brand-700 disabled:opacity-50"
-              >
-                {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-              </button>
-            ) : canApplySite ? (
-              <button
-                type="button"
-                onClick={onApplySite}
-                title={`Apply on ${sourceLabel(r.source)}`}
-                aria-label={`Apply on ${sourceLabel(r.source)}`}
-                className="flex size-9 items-center justify-center rounded-lg text-slate-700 ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
-              >
-                <ExternalLink className="size-4" />
-              </button>
-            ) : null}
             <Link href={`/jobs/${r.id}`} className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800">
               View job
             </Link>
@@ -322,4 +305,115 @@ function JobCard({
       </div>
     </li>
   );
+}
+
+/** The ⋮ menu on a job card: save, apply on the job site, open the listing, email the recruiter. */
+function CardMenu({
+  r,
+  canEmail,
+  canApplySite,
+  canSend,
+  pending,
+  busy,
+  onSend,
+  onApplySite,
+}: {
+  r: JobRow;
+  canEmail: boolean;
+  canApplySite: boolean;
+  canSend: boolean;
+  pending: boolean;
+  busy: boolean;
+  onSend: () => void;
+  onApplySite: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useOptimistic(r.saved);
+  const [, startSave] = useTransition();
+  const ref = useRef<HTMLDivElement>(null);
+  const site = sourceLabel(r.source);
+  const listing = r.url || r.applyUrl;
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const item = "flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50";
+  const pick = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-label="More actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={cn("flex size-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900", open && "bg-slate-100 text-slate-900")}
+      >
+        <MoreVertical className="size-4" />
+      </button>
+      {open ? (
+        <div role="menu" className="absolute right-0 top-8 z-20 w-56 overflow-hidden rounded-xl bg-white py-1 shadow-lift ring-1 ring-slate-200">
+          <button
+            type="button"
+            role="menuitem"
+            className={item}
+            onClick={pick(() =>
+              startSave(async () => {
+                setSaved(!saved);
+                await setSavedAction(r.id, !saved);
+              }),
+            )}
+          >
+            <Bookmark className={cn("size-4 text-slate-400", saved && "fill-current text-brand-600")} /> {saved ? "Saved (click to remove)" : "Save job"}
+          </button>
+          {canApplySite ? (
+            <button type="button" role="menuitem" className={item} onClick={pick(onApplySite)}>
+              <ExternalLink className="size-4 text-slate-400" /> Apply on {site}
+            </button>
+          ) : null}
+          {listing ? (
+            <a role="menuitem" href={listing} target="_blank" rel="noreferrer" className={item} onClick={() => setOpen(false)}>
+              <SquareArrowOutUpRight className="size-4 text-slate-400" /> View original listing
+            </a>
+          ) : null}
+          {canEmail ? (
+            <button type="button" role="menuitem" className={item} disabled={!canSend || pending} onClick={pick(onSend)} title={canSend ? undefined : "Connect Gmail in Settings first"}>
+              {busy ? <Loader2 className="size-4 animate-spin text-slate-400" /> : <Send className="size-4 text-slate-400" />} Email tailored resume
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The first lines of a job description as plain text for a card preview: markdown and bullet
+ * symbols removed, whitespace collapsed, and a leading job title or company name skipped.
+ */
+function snippet(content: string, repeats: string[]) {
+  let text = content
+    .replace(/[*_#`>|]+/g, " ")
+    .replace(/^[\s•·▪◦‣-]+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  // Skip a leading copy of the title or company name, which the card already shows above.
+  for (const r of repeats) {
+    const t = r.trim().toLowerCase();
+    if (t && text.toLowerCase().startsWith(t)) text = text.slice(t.length).replace(/^[\s:–—|-]+/, "");
+  }
+  return text.slice(0, 320);
 }
