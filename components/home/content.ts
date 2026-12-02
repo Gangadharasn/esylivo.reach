@@ -2,21 +2,9 @@
  * Landing page copy. Sections stay presentational; everything they say lives here.
  * Facts (job sites, steps, features, pricing, FAQ) come from what the app actually does.
  */
-import {
-  Filter,
-  Lock,
-  MailCheck,
-  ShieldCheck,
-  Sparkles,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
+import { FREE_CREDIT_USD, RESUME_DOWNLOAD_USD, TOPUP_UNIT_USD } from "@/lib/pricing";
 
-import {
-  FREE_CREDIT_USD,
-  PRO_CREDIT_USD,
-  PRO_PRICE_USD,
-} from "@/lib/pricing";
+const resumePrice = `$${RESUME_DOWNLOAD_USD.toFixed(2)}`;
 
 export const brand = {
   name: "Esylivo JobHunt",
@@ -28,7 +16,6 @@ export const brand = {
 export const nav = {
   links: [
     { label: "How it works", href: "#how" },
-    { label: "Features", href: "#features" },
     { label: "Pricing", href: "#pricing" },
     { label: "FAQ", href: "#faq" },
   ],
@@ -110,29 +97,9 @@ export const productPreview = {
   signup: { label: "Start Free", href: "/register" },
 };
 
-export type Feature = {
-  icon: LucideIcon;
-  title: string;
-  body: string;
-  hue: number;
-};
-
-export const features = {
-  headline: "Everything You Need, Nothing You Don't",
-  cta: { label: "Start Free", href: "/register" },
-  items: [
-    { icon: Zap, title: "Fully automatic", body: "Log in once and searching starts on its own. Turn on auto-apply and strong new matches get your application.", hue: 18 },
-    { icon: Filter, title: "Filter what matters", body: "Show posts with an email, a mobile number or both, by match score, by site or by status.", hue: 210 },
-    { icon: MailCheck, title: "Applications log", body: "See every application in one place, with send failures explained in plain words.", hue: 150 },
-    { icon: ShieldCheck, title: "Safe by design", body: "Daily send caps and no repeat emails to the same recruiter within 30 days.", hue: 260 },
-    { icon: Lock, title: "Private and encrypted", body: "Your data stays in your account. Mail passwords are stored encrypted.", hue: 0 },
-    { icon: Sparkles, title: "AI when you want it", body: "Everything works free without AI. Connect any AI model for written summaries and interview feedback.", hue: 40 },
-  ] satisfies Feature[],
-};
-
 export const pricing = {
-  headline: "Start Free. Upgrade When It's Working.",
-  body: "Searching job sites uses credits. Everything else, like tailored resumes, ATS checks and interview prep, is included.",
+  headline: "Start Free. Add Credit When It's Working.",
+  body: "No subscription. Searches and resume downloads use prepaid credit; ATS checks, interview prep and resume previews are included.",
   plans: [
     {
       name: "Free",
@@ -142,27 +109,29 @@ export const pricing = {
       items: [
         `$${FREE_CREDIT_USD} of search credit on sign-up`,
         "All four job sites",
-        "Tailored resumes & ATS check",
+        "Tailored resume previews & ATS check",
         "Email apply from your Gmail",
         "Interview prep",
       ],
       cta: { label: "Start Free", href: "/register" },
       featured: false,
+      badge: "",
     },
     {
-      name: "Pro",
-      price: `$${PRO_PRICE_USD}`,
-      period: "/month",
-      note: "For an active job search",
+      name: "Wallet",
+      price: `$${TOPUP_UNIT_USD}`,
+      period: " to start",
+      note: "Pay once, use it as you go. Add more any time.",
       items: [
-        `$${PRO_CREDIT_USD} of search credit every month`,
-        "Unused credit carries over",
+        "Credit never expires, no subscription",
         "Automatic search every few hours",
         "Auto-apply to strong matches",
+        `Resume downloads at ${resumePrice} each`,
         "Everything in Free",
       ],
-      cta: { label: "Get Pro", href: "/register" },
+      cta: { label: `Add $${TOPUP_UNIT_USD} credit`, href: "/register" },
       featured: true,
+      badge: "Pay as you go",
     },
   ],
 };
@@ -186,7 +155,7 @@ export const faq = {
     },
     {
       q: "What do credits pay for?",
-      a: `Searching job sites costs us money, so each search uses a little credit. You get $${FREE_CREDIT_USD} free when you sign up. Pro adds $${PRO_CREDIT_USD} every month, and unused credit carries over.`,
+      a: `Searching job sites costs us money, so each search uses a little credit, and downloading a resume uses ${resumePrice}. You get $${FREE_CREDIT_USD} free when you sign up, then add credit from $${TOPUP_UNIT_USD} whenever you need it. It never expires.`,
     },
     {
       q: "Do I need an AI subscription?",
@@ -198,7 +167,6 @@ export const faq = {
 export const footer = {
   links: [
     { label: "How it works", href: "#how" },
-    { label: "Features", href: "#features" },
     { label: "Pricing", href: "#pricing" },
     { label: "FAQ", href: "#faq" },
   ],

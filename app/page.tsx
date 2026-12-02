@@ -6,7 +6,6 @@ import { Header } from "@/components/home/layout/Header";
 import { MotionProvider } from "@/components/home/MotionProvider";
 import { Bento } from "@/components/home/sections/Bento";
 import { Faq } from "@/components/home/sections/Faq";
-import { Features } from "@/components/home/sections/Features";
 import { FeaturedRoles } from "@/components/home/sections/FeaturedRoles";
 import { Hero } from "@/components/home/sections/Hero";
 import { InfoBlocks } from "@/components/home/sections/InfoBlocks";
@@ -34,7 +33,6 @@ export default async function Home() {
           <FeaturedRoles />
           <Statement />
           <ProductPreview />
-          <Features />
           <Pricing />
           <Faq />
           <Marquee />
