@@ -5,7 +5,7 @@ import { Avatar } from "@/components/badges";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { appUrl } from "@/lib/google";
-import { formatCredits, TOPUP_UNIT_USD } from "@/lib/pricing";
+import { formatCredits, TOPUP_MIN_USD } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { ensureReferralCode, REFERRAL_FRIEND_BONUS_USD, REFERRAL_REWARD_USD } from "@/lib/referrals";
 import { timeAgo } from "@/lib/utils";
@@ -54,7 +54,7 @@ export default async function ReferralsPage() {
     },
     {
       icon: Wallet,
-      title: `They add credit (from $${TOPUP_UNIT_USD})`,
+      title: `They add credit (from $${TOPUP_MIN_USD})`,
       body: `As soon as their first payment succeeds, $${REFERRAL_REWARD_USD} of credit is added to your account. Once per friend.`,
     },
   ];

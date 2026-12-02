@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { grantCredits } from "@/lib/credits";
 import { createTopupCheckout, customerPortalLink, paymentsBypassed, topupsConfigured } from "@/lib/dodo";
-import { TOPUP_MAX_UNITS, TOPUP_UNIT_USD, topupUnits } from "@/lib/pricing";
+import { TOPUP_MIN_USD, validTopup } from "@/lib/pricing";
 import { rewardReferrer } from "@/lib/referrals";
 import { appUrl } from "@/lib/utils";
 
@@ -18,8 +18,8 @@ import { appUrl } from "@/lib/utils";
  */
 export async function addCreditAction(amountUsd: number) {
   const user = await requireUser();
-  if (!topupUnits(amountUsd)) {
-    return { error: `Choose an amount in steps of $${TOPUP_UNIT_USD}, from $${TOPUP_UNIT_USD} to $${TOPUP_UNIT_USD * TOPUP_MAX_UNITS}.` };
+  if (!validTopup(amountUsd)) {
+    return { error: `Enter a whole-dollar amount of at least $${TOPUP_MIN_USD}.` };
   }
 
   if (paymentsBypassed()) {

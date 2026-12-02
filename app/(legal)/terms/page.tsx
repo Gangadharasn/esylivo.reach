@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { FREE_CREDIT_USD, TOPUP_UNIT_USD } from "@/lib/pricing";
+import { FREE_CREDIT_USD, TOPUP_MIN_USD } from "@/lib/pricing";
 
 export const metadata: Metadata = { title: "Terms of Service", description: "The terms for using Esylivo JobHunt." };
 
@@ -50,7 +50,7 @@ export default function TermsPage() {
       <ul>
         <li>Job searches use credits. New accounts receive ${FREE_CREDIT_USD} of free credit.</li>
         <li>
-          You can add credit to your wallet at any time, from ${TOPUP_UNIT_USD}, as a one-time payment through Dodo Payments. There is no subscription and
+          You can add credit to your wallet at any time, from ${TOPUP_MIN_USD}, as a one-time payment through Dodo Payments. There is no subscription and
           nothing renews. Credit doesn&apos;t expire while your account is open.
         </li>
         <li>Credits have no cash value, can&apos;t be transferred, and aren&apos;t refundable except where the law requires.</li>

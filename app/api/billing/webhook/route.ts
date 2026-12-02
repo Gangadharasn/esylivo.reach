@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { grantCredits } from "@/lib/credits";
-import { dodoConfig, getSubscription, planFromSubscription, topupCreditUsd, verifyWebhook, type DodoSubscription } from "@/lib/dodo";
+import { dodoConfig, getSubscription, paymentCoversCredit, planFromSubscription, topupCreditUsd, verifyWebhook, type DodoSubscription } from "@/lib/dodo";
 import { PRO_CREDIT_USD } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { rewardReferrer } from "@/lib/referrals";
@@ -12,7 +12,9 @@ type Payment = {
   payment_id?: string;
   subscription_id?: string | null;
   subscription_ids?: string[] | null;
+  /** Lowest denomination (cents for USD), including tax. */
   total_amount?: number;
+  currency?: string | null;
   charge_type?: string;
   metadata?: Record<string, unknown> | null;
   customer?: { customer_id?: string; email?: string } | null;
@@ -69,6 +71,10 @@ export async function POST(request: Request) {
       const topupUsd = topupCreditUsd(p.metadata);
       if (topupUsd) {
         if (!p.payment_id || !(Number(p.total_amount) > 0)) return NextResponse.json({ received: true, ignored: "unpaid-topup" });
+        if (!paymentCoversCredit(p, topupUsd)) {
+          console.error("[billing webhook] payment smaller than its credit", p.payment_id, p.total_amount, p.currency, topupUsd);
+          return NextResponse.json({ received: true, ignored: "underpaid-topup" });
+        }
         const user = await findUser(p.metadata, "", p.customer);
         if (!user) return NextResponse.json({ received: true, applied: "no-matching-user" });
         const granted = await grantCredits(user.id, topupUsd, "TOPUP", `Added $${topupUsd} credit`, `dodo-payment:${p.payment_id}`);

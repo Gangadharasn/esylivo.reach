@@ -19,19 +19,21 @@ export const PRO_PRICE_USD = num(process.env.PRO_PRICE_USD, 10);
 export const PRO_CREDIT_USD = PRO_PRICE_USD;
 
 /**
- * Wallet top-ups: one-time payments in $TOPUP_UNIT_USD steps (the Dodo product's price),
- * bought as a quantity of that product. Credit never expires; searches draw from it.
+ * Wallet top-ups: one-time payments of any whole-dollar amount the user picks, from
+ * $1 up, with no maximum (a Dodo "Pay What You Want" product with Minimum Price $1).
+ * Credit never expires; searches draw from it.
  */
-export const TOPUP_UNIT_USD = num(process.env.TOPUP_UNIT_USD, 10);
+export const TOPUP_MIN_USD = 1;
+/** Not a business limit: Dodo takes the amount in cents as a 32-bit integer (≈ $21.4 million). */
+const DODO_MAX_CENTS = 2_147_483_647;
 /** Credit charged to download a resume (preview stays free); a new version of it costs again. */
 export const RESUME_DOWNLOAD_USD = num(process.env.RESUME_DOWNLOAD_USD, 0.5);
-export const TOPUP_MAX_UNITS = 100;
-export const TOPUP_OPTIONS_USD = [1, 2, 5, 10].map((units) => units * TOPUP_UNIT_USD);
+/** Suggested amounts on the billing page (the user can still type any amount). */
+export const TOPUP_OPTIONS_USD = [10, 20, 50, 100].filter(validTopup);
 
-/** Whole number of top-up units for an amount, or 0 if it isn't a valid top-up amount. */
-export function topupUnits(amountUsd: number) {
-  const units = amountUsd / TOPUP_UNIT_USD;
-  return Number.isInteger(units) && units >= 1 && units <= TOPUP_MAX_UNITS ? units : 0;
+/** A top-up amount the app accepts: whole US dollars, at least the minimum. */
+export function validTopup(amountUsd: number) {
+  return Number.isInteger(amountUsd) && amountUsd >= TOPUP_MIN_USD && amountUsd * 100 <= DODO_MAX_CENTS;
 }
 
 /** Apify's price per result and per actor run, in USD (their highest, free-tier prices). */

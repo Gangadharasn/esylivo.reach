@@ -2,11 +2,12 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { topupUnits } from "@/lib/pricing";
+import { validTopup } from "@/lib/pricing";
 
 // Dodo Payments takes payments (cards, UPI, tax, invoices). Setup:
-//  - Wallet top-ups (what we sell): a one-time product priced at TOPUP_UNIT_USD; a top-up of
-//    $N buys N / TOPUP_UNIT_USD of it. → DODO_TOPUP_PRODUCT_ID
+//  - Wallet top-ups (what we sell): a one-time "Pay What You Want" product (USD, Minimum Price
+//    at most TOPUP_MIN_USD); each checkout sets the exact amount the user chose.
+//    → DODO_TOPUP_PRODUCT_ID
 //  - Legacy Pro subscription (no longer sold): kept so existing subscribers keep working.
 //    → DODO_PRODUCT_ID
 //  - A webhook to https://<domain>/api/billing/webhook for payment.* and subscription.* events.
@@ -52,7 +53,20 @@ export const TOPUP_PURPOSE = "wallet_topup";
 export function topupCreditUsd(metadata: Record<string, unknown> | null | undefined) {
   if (metadata?.purpose !== TOPUP_PURPOSE) return 0;
   const usd = Number(metadata.credit_usd);
-  return topupUnits(usd) ? usd : 0;
+  return validTopup(usd) ? usd : 0;
+}
+
+/**
+ * Whether a payment actually covers the credit it would add. Dodo amounts are in the lowest
+ * denomination (cents). Only USD can be compared; another currency (Dodo converting at checkout)
+ * is trusted, since the product's price and minimum are enforced on Dodo's side.
+ * Catches a discount code or a tampered price making a payment smaller than its credit.
+ */
+export function paymentCoversCredit(payment: { total_amount?: number; currency?: string | null }, creditUsd: number) {
+  const total = Number(payment.total_amount);
+  if (!(total > 0)) return false;
+  if ((payment.currency ?? "").toUpperCase() !== "USD") return true;
+  return total >= Math.round(creditUsd * 100);
 }
 
 async function dodo<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -72,17 +86,17 @@ async function dodo<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 /**
- * A hosted checkout page for a one-time wallet top-up of `amountUsd` (a multiple of
- * TOPUP_UNIT_USD). The metadata comes back on the payment webhook, which adds the credit.
+ * A hosted checkout page for a one-time wallet top-up of exactly `amountUsd` (whole dollars,
+ * at least TOPUP_MIN_USD, no maximum). The metadata comes back on the payment webhook, which adds the credit.
  */
 export async function createTopupCheckout(input: { userId: string; email: string; name: string; amountUsd: number; returnUrl: string }) {
   const c = dodoConfig();
-  const quantity = topupUnits(input.amountUsd);
-  if (!quantity) throw new Error("Invalid top-up amount.");
+  if (!validTopup(input.amountUsd)) throw new Error("Invalid top-up amount.");
   const body = await dodo<{ session_id: string; checkout_url: string }>("/checkouts", {
     method: "POST",
     body: JSON.stringify({
-      product_cart: [{ product_id: c.topupProductId, quantity }],
+      // Pay What You Want: `amount` is the price in cents (Dodo rejects it below the product's Minimum Price).
+      product_cart: [{ product_id: c.topupProductId, quantity: 1, amount: Math.round(input.amountUsd * 100) }],
       customer: { email: input.email, name: input.name },
       return_url: input.returnUrl,
       metadata: { user_id: input.userId, purpose: TOPUP_PURPOSE, credit_usd: String(input.amountUsd) },
