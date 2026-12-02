@@ -2,7 +2,8 @@ import { createHmac } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { planFromSubscription, verifyWebhook } from "@/lib/dodo";
+import { planFromSubscription, TOPUP_PURPOSE, topupCreditUsd, verifyWebhook } from "@/lib/dodo";
+import { TOPUP_MAX_UNITS, TOPUP_UNIT_USD, topupUnits } from "@/lib/pricing";
 
 // A Standard Webhooks secret: "whsec_" + base64 key.
 const key = Buffer.from("super-secret-test-key-0123456789");
@@ -55,5 +56,32 @@ describe("Dodo subscription → plan", () => {
   it("expired or cancelled goes back to Free", () => {
     expect(planFromSubscription({ ...base, status: "expired" })).toMatchObject({ plan: "FREE", planRenewsAt: null });
     expect(planFromSubscription({ ...base, status: "cancelled" })).toMatchObject({ plan: "FREE" });
+  });
+});
+
+describe("Wallet top-ups", () => {
+  it("accepts whole $10 steps from $10 up to the maximum", () => {
+    expect(TOPUP_UNIT_USD).toBe(10);
+    expect(topupUnits(10)).toBe(1);
+    expect(topupUnits(50)).toBe(5);
+    expect(topupUnits(100)).toBe(10);
+    expect(topupUnits(TOPUP_UNIT_USD * TOPUP_MAX_UNITS)).toBe(TOPUP_MAX_UNITS);
+  });
+
+  it("rejects zero, negatives, fractions, odd amounts and anything over the maximum", () => {
+    for (const bad of [0, -10, 5, 15, 10.5, Number.NaN, TOPUP_UNIT_USD * (TOPUP_MAX_UNITS + 1)]) expect(topupUnits(bad)).toBe(0);
+  });
+
+  it("reads the credit a paid top-up buys from the checkout metadata", () => {
+    expect(topupCreditUsd({ purpose: TOPUP_PURPOSE, credit_usd: "50", user_id: "u1" })).toBe(50);
+  });
+
+  it("ignores payments that aren't valid top-ups", () => {
+    expect(topupCreditUsd(null)).toBe(0);
+    expect(topupCreditUsd({ user_id: "u1" })).toBe(0); // a subscription payment
+    expect(topupCreditUsd({ purpose: "something_else", credit_usd: "50" })).toBe(0);
+    expect(topupCreditUsd({ purpose: TOPUP_PURPOSE, credit_usd: "15" })).toBe(0);
+    expect(topupCreditUsd({ purpose: TOPUP_PURPOSE, credit_usd: "100000" })).toBe(0);
+    expect(topupCreditUsd({ purpose: TOPUP_PURPOSE })).toBe(0);
   });
 });

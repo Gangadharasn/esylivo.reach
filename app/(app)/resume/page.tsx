@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { formatCredits, RESUME_DOWNLOAD_USD, toMicros } from "@/lib/pricing";
 import { profileGaps, toProfile } from "@/lib/profile";
 
 import { ResumeStudio } from "./template-picker";
@@ -37,7 +38,7 @@ export default async function ResumePage() {
           </span>
         </p>
       ) : null}
-      <ResumeStudio current={user.resumeTemplate} />
+      <ResumeStudio current={user.resumeTemplate} price={formatCredits(toMicros(RESUME_DOWNLOAD_USD))} />
     </>
   );
 }

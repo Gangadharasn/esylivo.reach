@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { creditCostMicros, toMicros } from "@/lib/pricing";
 
-type Kind = "SIGNUP_BONUS" | "SUBSCRIPTION" | "SEARCH" | "REFERRAL" | "ADJUSTMENT";
+type Kind = "SIGNUP_BONUS" | "SUBSCRIPTION" | "TOPUP" | "SEARCH" | "RESUME" | "REFERRAL" | "ADJUSTMENT";
 
 /**
  * Adds credit. With a `reference`, the grant happens at most once (a retried payment

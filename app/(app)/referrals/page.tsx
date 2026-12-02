@@ -5,7 +5,7 @@ import { Avatar } from "@/components/badges";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { appUrl } from "@/lib/google";
-import { formatCredits, PRO_PRICE_USD } from "@/lib/pricing";
+import { formatCredits, TOPUP_UNIT_USD } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { ensureReferralCode, REFERRAL_FRIEND_BONUS_USD, REFERRAL_REWARD_USD } from "@/lib/referrals";
 import { timeAgo } from "@/lib/utils";
@@ -54,7 +54,7 @@ export default async function ReferralsPage() {
     },
     {
       icon: Wallet,
-      title: `They upgrade to Pro ($${PRO_PRICE_USD}/month)`,
+      title: `They add credit (from $${TOPUP_UNIT_USD})`,
       body: `As soon as their first payment succeeds, $${REFERRAL_REWARD_USD} of credit is added to your account. Once per friend.`,
     },
   ];
@@ -70,7 +70,7 @@ export default async function ReferralsPage() {
             <p className="flex items-center gap-2 text-sm font-semibold text-brand-200">
               <Gift className="size-4" /> Your invite link
             </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Earn ${REFERRAL_REWARD_USD} for every friend who upgrades</h2>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Earn ${REFERRAL_REWARD_USD} for every friend who adds credit</h2>
             <div className="mt-5 rounded-2xl bg-white p-3 text-slate-900">
               <CopyLink link={link} />
             </div>
