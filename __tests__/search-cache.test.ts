@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const rows = new Map<string, Record<string, unknown> & { id: string; key: string }>();
 const runActor = vi.fn(async () => [{ jobId: "1", title: "React Developer" }, { jobId: "2", title: "Node Developer" }]);
 
+process.env.APIFY_TOKENS = "test-token";
 vi.mock("@/lib/apify", async (orig) => ({ ...(await orig<typeof import("@/lib/apify")>()), runActor }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {

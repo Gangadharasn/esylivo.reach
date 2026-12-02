@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { Avatar } from "@/components/badges";
 import { Card, CardHeader, Input, PageHeader } from "@/components/ui";
 import { requireAdmin } from "@/lib/admin";
-import { apifyUsage } from "@/lib/apify-account";
+import { apifyAccounts, apifyTotals, type ApifyAccount } from "@/lib/apify-account";
 import { formatCredits } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { CACHE_HOURS, CACHED_CHARGE_PCT } from "@/lib/search-cache";
@@ -25,8 +25,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const query = q.trim();
   const now = Date.now();
 
-  const [apify, users, txGroups, searchGroups, referralCounts, recentSearches, cache] = await Promise.all([
-    apifyUsage(),
+  const [apifyAccountList, users, txGroups, searchGroups, referralCounts, recentSearches, cache] = await Promise.all([
+    apifyAccounts(),
     prisma.user.findMany({
       where: query
         ? { OR: [{ email: { contains: query, mode: "insensitive" } }, { name: { contains: query, mode: "insensitive" } }] }
@@ -115,8 +115,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       }
     });
 
-  const apifyPct = apify.ok && apify.usage.limitUsd ? Math.min(100, (apify.usage.usedUsd / apify.usage.limitUsd) * 100) : 0;
-
   return (
     <>
       <PageHeader
@@ -131,44 +129,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <TestModeCard on={admin.testMode} email={admin.email} />
 
-      {/* Apify account */}
-      <Card className="mb-6 p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="flex items-center gap-2 text-sm font-semibold text-slate-500">
-              <Zap className="size-4 text-amber-500" /> Apify account{apify.ok && apify.usage.plan ? ` · ${apify.usage.plan}` : ""}
-            </p>
-            {apify.ok ? (
-              <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
-                ${apify.usage.usedUsd.toFixed(2)}
-                <span className="text-base font-medium text-slate-500">
-                  {apify.usage.limitUsd !== null ? ` used of $${apify.usage.limitUsd.toFixed(2)} this cycle` : " used this cycle"}
-                </span>
-              </p>
-            ) : (
-              <p className="mt-1 flex items-center gap-2 text-sm text-red-600">
-                <AlertTriangle className="size-4" /> {apify.error}
-              </p>
-            )}
-          </div>
-          {apify.ok && apify.usage.limitUsd !== null ? (
-            <div className="text-right">
-              <p className={cn("text-2xl font-bold", apifyPct > 85 ? "text-red-600" : "text-emerald-600")}>
-                ${Math.max(0, apify.usage.limitUsd - apify.usage.usedUsd).toFixed(2)}
-              </p>
-              <p className="text-xs text-slate-500">left{apify.usage.cycleEnd ? ` · resets ${apify.usage.cycleEnd.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""}</p>
-            </div>
-          ) : null}
-        </div>
-        {apify.ok && apify.usage.limitUsd !== null ? (
-          <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-100">
-            <div
-              className={cn("h-full rounded-full", apifyPct > 85 ? "bg-red-500" : apifyPct > 60 ? "bg-amber-500" : "bg-gradient-to-r from-brand-600 to-brand-500")}
-              style={{ width: `${apifyPct}%` }}
-            />
-          </div>
-        ) : null}
-      </Card>
+      {/* Apify accounts (searches rotate across them; see lib/apify-tokens.ts) */}
+      <ApifyAccountsCard accounts={apifyAccountList} />
 
       {/* Money */}
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
@@ -374,4 +336,157 @@ function Row({ label, value }: { label: string; value: string }) {
       <dd className="font-semibold text-slate-900">{value}</dd>
     </div>
   );
+}
+
+/** All Apify accounts searches rotate across: totals, then each account's usage with its ID. */
+function ApifyAccountsCard({ accounts }: { accounts: ApifyAccount[] }) {
+  const t = apifyTotals(accounts);
+  const dollars = (n: number) => `$${n.toFixed(2)}`;
+  const totalPct = t.limitUsd ? Math.min(100, (t.usedUsd / t.limitUsd) * 100) : 0;
+  return (
+    <Card className="mb-6 overflow-hidden">
+      <CardHeader
+        title="Apify accounts"
+        description="Searches use the first token that works and move to the next when one runs out (APIFY_TOKENS). Usage is for this billing cycle."
+      />
+      {accounts.length ? (
+        <>
+          <div className="grid grid-cols-2 gap-3 border-b border-slate-100 p-4 sm:grid-cols-4 sm:p-5">
+            <Total
+              label="Tokens"
+              value={String(t.tokens)}
+              hint={t.working === t.tokens ? "all working" : `${t.working} working · ${t.tokens - t.working} failing`}
+              bad={t.working < t.tokens}
+            />
+            <Total label="Total used" value={dollars(t.usedUsd)} hint="across all accounts" />
+            <Total
+              label="Total limit"
+              value={t.limitUsd ? dollars(t.limitUsd) : "–"}
+              hint={t.unlimited ? `${t.unlimited} account${t.unlimited > 1 ? "s" : ""} with no limit` : "sum of monthly limits"}
+              bad={t.unlimited > 0}
+            />
+            <Total
+              label="Total left"
+              value={t.limitUsd ? dollars(t.leftUsd) : "–"}
+              hint={t.limitUsd ? `${Math.round(totalPct)}% used` : "set limits in Apify"}
+              bad={t.limitUsd > 0 && totalPct > 85}
+            />
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[860px] text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">#</th>
+                  <th className="px-4 py-3 font-semibold">Account ID</th>
+                  <th className="px-4 py-3 font-semibold">Token</th>
+                  <th className="px-4 py-3 font-semibold">Plan</th>
+                  <th className="px-4 py-3 text-right font-semibold">Used</th>
+                  <th className="px-4 py-3 text-right font-semibold">Limit</th>
+                  <th className="px-4 py-3 text-right font-semibold">Left</th>
+                  <th className="px-4 py-3 font-semibold">Usage</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {accounts.map(({ position, tokenHint, result }) => {
+                  if (!result.ok) {
+                    return (
+                      <tr key={position}>
+                        <td className="px-4 py-3 font-semibold text-slate-900">{position}</td>
+                        <td className="px-4 py-3 text-slate-400">–</td>
+                        <td className="px-4 py-3 font-mono text-xs text-slate-600">{tokenHint}</td>
+                        <td colSpan={5} className="px-4 py-3 text-red-600">
+                          <span className="flex items-center gap-2">
+                            <AlertTriangle className="size-4 shrink-0" /> {result.error}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Status tone="red">Failing</Status>
+                        </td>
+                      </tr>
+                    );
+                  }
+                  const u = result.usage;
+                  const left = u.limitUsd === null ? null : Math.max(0, u.limitUsd - u.usedUsd);
+                  const pctUsed = u.limitUsd ? Math.min(100, (u.usedUsd / u.limitUsd) * 100) : 0;
+                  return (
+                    <tr key={position} className="hover:bg-slate-50/60">
+                      <td className="px-4 py-3 font-semibold text-slate-900">{position}</td>
+                      <td className="px-4 py-3">
+                        <p className="font-mono text-xs text-slate-900">{u.accountId || "–"}</p>
+                        {u.username ? <p className="text-xs text-slate-500">{u.username}</p> : null}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-slate-600">{tokenHint}</td>
+                      <td className="px-4 py-3 text-slate-600">{u.plan || "–"}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-900">{dollars(u.usedUsd)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-600">{u.limitUsd === null ? "No limit" : dollars(u.limitUsd)}</td>
+                      <td
+                        className={cn(
+                          "px-4 py-3 text-right font-semibold tabular-nums",
+                          left === null ? "text-slate-400" : pctUsed > 85 ? "text-red-600" : "text-emerald-600",
+                        )}
+                      >
+                        {left === null ? "–" : dollars(left)}
+                      </td>
+                      <td className="px-4 py-3">
+                        {u.limitUsd !== null ? (
+                          <div className="w-28">
+                            <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                              <div
+                                className={cn("h-full rounded-full", pctUsed > 85 ? "bg-red-500" : pctUsed > 60 ? "bg-amber-500" : "bg-brand-500")}
+                                style={{ width: `${pctUsed}%` }}
+                              />
+                            </div>
+                            <p className="mt-1 whitespace-nowrap text-xs text-slate-500">
+                              {Math.round(pctUsed)}%
+                              {u.cycleEnd ? ` · resets ${u.cycleEnd.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""}
+                            </p>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-400">–</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        {left === 0 ? (
+                          <Status tone="red">Limit reached</Status>
+                        ) : pctUsed > 85 ? (
+                          <Status tone="amber">Almost out</Status>
+                        ) : (
+                          <Status tone="emerald">Working</Status>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : (
+        <p className="flex items-center gap-2 p-5 text-sm text-red-600">
+          <AlertTriangle className="size-4" /> No Apify token is set (APIFY_TOKENS).
+        </p>
+      )}
+    </Card>
+  );
+}
+
+function Total({ label, value, hint, bad = false }: { label: string; value: string; hint: string; bad?: boolean }) {
+  return (
+    <div className="rounded-xl bg-slate-50 px-4 py-3">
+      <p className="text-xs font-medium text-slate-500">{label}</p>
+      <p className="text-xl font-bold tabular-nums text-slate-900">{value}</p>
+      <p className={cn("text-xs", bad ? "text-red-600" : "text-slate-400")}>{hint}</p>
+    </div>
+  );
+}
+
+const STATUS_TONES = {
+  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  amber: "bg-amber-50 text-amber-700 ring-amber-200",
+  red: "bg-red-50 text-red-700 ring-red-200",
+};
+
+function Status({ tone, children }: { tone: keyof typeof STATUS_TONES; children: string }) {
+  return <span className={cn("whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1", STATUS_TONES[tone])}>{children}</span>;
 }

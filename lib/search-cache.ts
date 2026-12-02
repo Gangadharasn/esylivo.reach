@@ -1,6 +1,6 @@
 import "server-only";
 
-import { runActor } from "@/lib/apify";
+import { runActorWithFailover } from "@/lib/apify-tokens";
 import { apifyCost, toMicros } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { SOURCES, type SearchPrefs, type SourceKey } from "@/lib/sources";
@@ -56,7 +56,7 @@ export async function fetchKeyword(source: SourceKey, keyword: string, prefs: Se
     return { items, cached: true, apifyUsd: 0, equivalentUsd };
   }
 
-  const items = await runActor(def.actor, process.env.APIFY_TOKEN!, def.input({ ...prefs, keywords: [keyword] }));
+  const items = await runActorWithFailover(def.actor, def.input({ ...prefs, keywords: [keyword] }));
   const apifyUsd = apifyCost(def.pricing, items.length);
   const data = {
     source,

@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { ParsedPost } from "@/lib/apify";
+import { apifyConfigured } from "@/lib/apify-tokens";
 import { chargeSearch } from "@/lib/credits";
 import { autoSend } from "@/lib/outreach";
 import { prisma } from "@/lib/prisma";
@@ -21,9 +22,9 @@ export const AUTO_SEARCH_HOURS = 12;
 // A search still marked "running" after this long is treated as crashed.
 const STALE_RUN_MS = 10 * 60 * 1000;
 
-/** The app's own Apify token. Server-side only; users never see or configure it. */
+/** The app's own Apify tokens (APIFY_TOKENS). Server-side only; users never see or configure them. */
 export function searchAvailable() {
-  return Boolean(process.env.APIFY_TOKEN);
+  return apifyConfigured();
 }
 
 /** Saves posts, keeping the status of ones already seen. Returns ids of posts that were new. */

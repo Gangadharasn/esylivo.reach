@@ -48,7 +48,7 @@ Requires Node 20+.
 
 ```bash
 npm install
-cp .env.example .env      # then set SESSION_SECRET, CRON_SECRET and APIFY_TOKEN (see comments in the file)
+cp .env.example .env      # then set SESSION_SECRET, CRON_SECRET and APIFY_TOKENS (see comments in the file)
 npm run setup             # creates the SQLite database and the demo account
 npm run dev
 ```
@@ -57,7 +57,7 @@ Open http://localhost:3000. Log in with **demo@esylivo.com / demo1234** (sample 
 
 ## Configuration
 
-- **`APIFY_TOKEN`** (required for search): the app's own Apify token. It stays on the server; users never see Apify. These actors are used and billed to that account:
+- **`APIFY_TOKENS`** (required for search): the app's own Apify token, or several comma-separated. They stay on the server; users never see Apify. Runs use the first token that works; one that's rejected, out of credit, over its usage limit or rate-limited is skipped for 30 minutes and the next takes over (`lib/apify-tokens.ts`). `APIFY_TOKEN` (one token) still works. These actors are used and billed to those accounts:
 
   | Site | Actor | Approx. price |
   |---|---|---|
@@ -112,6 +112,7 @@ lib/queries.ts            search keywords from preferences or profile
 samples/                  example results from each site's actor (demo data and tests)
 lib/sources.ts            the four job sites: search input and result parsing for each
 lib/apify.ts              Apify actor calls, LinkedIn post parsing, shared parsing helpers
+lib/apify-tokens.ts       Apify token rotation: fails over to the next account when one runs out
 lib/extract.ts            emails, phones and job title from post text
 lib/skills.ts             skill vocabulary and match scoring
 lib/tailor.ts             resume tailoring
