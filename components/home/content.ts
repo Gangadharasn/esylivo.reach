@@ -2,7 +2,7 @@
  * Landing page copy. Sections stay presentational; everything they say lives here.
  * Facts (job sites, steps, features, pricing, FAQ) come from what the app actually does.
  */
-import { FREE_CREDIT_USD, RESUME_DOWNLOAD_USD, TOPUP_UNIT_USD } from "@/lib/pricing";
+import { FREE_CREDIT_USD, RESUME_DOWNLOAD_USD, TOPUP_MIN_USD } from "@/lib/pricing";
 
 const resumePrice = `$${RESUME_DOWNLOAD_USD.toFixed(2)}`;
 
@@ -119,7 +119,7 @@ export const pricing = {
     },
     {
       name: "Wallet",
-      price: `$${TOPUP_UNIT_USD}`,
+      price: `$${TOPUP_MIN_USD}`,
       period: " to start",
       note: "Pay once, use it as you go. Add more any time.",
       items: [
@@ -129,7 +129,7 @@ export const pricing = {
         `Resume downloads at ${resumePrice} each`,
         "Everything in Free",
       ],
-      cta: { label: `Add $${TOPUP_UNIT_USD} credit`, href: "/register" },
+      cta: { label: "Add credit", href: "/register" },
       featured: true,
       badge: "Pay as you go",
     },
@@ -155,7 +155,7 @@ export const faq = {
     },
     {
       q: "What do credits pay for?",
-      a: `Searching job sites costs us money, so each search uses a little credit, and downloading a resume uses ${resumePrice}. You get $${FREE_CREDIT_USD} free when you sign up, then add credit from $${TOPUP_UNIT_USD} whenever you need it. It never expires.`,
+      a: `Searching job sites costs us money, so each search uses a little credit, and downloading a resume uses ${resumePrice}. You get $${FREE_CREDIT_USD} free when you sign up, then add credit from $${TOPUP_MIN_USD} whenever you need it. It never expires.`,
     },
     {
       q: "Do I need an AI subscription?",

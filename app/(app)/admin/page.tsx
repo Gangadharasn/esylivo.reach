@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 
 import { Avatar } from "@/components/badges";
 import { Card, CardHeader, Input, PageHeader } from "@/components/ui";
-import { requireAdmin } from "@/lib/admin";
+import { adminEmails, requireAdmin } from "@/lib/admin";
 import { apifyAccounts, apifyTotals, type ApifyAccount } from "@/lib/apify-account";
 import { formatCredits } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { CACHE_HOURS, CACHED_CHARGE_PCT } from "@/lib/search-cache";
 import { cn, timeAgo } from "@/lib/utils";
 
+import { DeleteUserButton } from "./delete-user";
 import { TestModeCard } from "./test-mode";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -23,6 +24,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const admin = await requireAdmin();
   const { q = "", sort = "joined" } = await searchParams;
   const query = q.trim();
+  const admins = new Set(adminEmails());
   const now = Date.now();
 
   const [apifyAccountList, users, txGroups, searchGroups, referralCounts, recentSearches, cache] = await Promise.all([
@@ -177,7 +179,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <button className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Apply</button>
         </form>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px] text-left text-sm">
+          <table className="w-full min-w-[1060px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-4 py-3 font-semibold">User</th>
@@ -190,6 +192,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <th className="px-4 py-3 text-right font-semibold">Apify cost</th>
                 <th className="px-4 py-3 font-semibold">Searches</th>
                 <th className="px-4 py-3 font-semibold">Referrals</th>
+                <th className="px-4 py-3 text-right font-semibold">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -242,6 +247,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     {u.referral ? <p className="text-emerald-700">Earned {usd(u.referral)}</p> : null}
                     {u.referredById ? <p className="text-slate-400">by {emailById.get(u.referredById) ?? "another user"}</p> : null}
                     {!u.invited && !u.referredById ? "–" : null}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {u.id === admin.id || admins.has(u.email.toLowerCase()) ? (
+                      <span className="text-xs text-slate-400">Admin</span>
+                    ) : (
+                      <DeleteUserButton userId={u.id} email={u.email} name={u.name} />
+                    )}
                   </td>
                 </tr>
               ))}

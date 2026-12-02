@@ -3,7 +3,7 @@
 import { CreditCard, Loader2, Plus, ShieldCheck, Wallet, X } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { TOPUP_MAX_UNITS, TOPUP_UNIT_USD, topupUnits } from "@/lib/pricing";
+import { TOPUP_MIN_USD, validTopup } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
 import { addCreditAction } from "./actions";
@@ -15,8 +15,7 @@ export function openAddCredit(amountUsd?: number) {
   window.dispatchEvent(new CustomEvent(OPEN_ADD_CREDIT, { detail: amountUsd }));
 }
 
-const DIALOG_AMOUNTS = [10, 20, 30, 50, 75, 100, 200, 500].map((n) => (n / 10) * TOPUP_UNIT_USD);
-const MAX_USD = TOPUP_UNIT_USD * TOPUP_MAX_UNITS;
+const DIALOG_AMOUNTS = [5, 10, 20, 30, 50, 100, 200, 500].filter(validTopup);
 const money = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 /** "Add credit" button for the balance card. */
@@ -82,12 +81,12 @@ export function AddCreditDialog({ testMode }: { testMode: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const valid = topupUnits(amount) > 0;
+  const valid = validTopup(amount);
 
   useEffect(() => {
     const show = (e: Event) => {
       const preset = (e as CustomEvent<number | undefined>).detail;
-      setAmount(preset && topupUnits(preset) ? preset : DIALOG_AMOUNTS[1]);
+      setAmount(preset && validTopup(preset) ? preset : (DIALOG_AMOUNTS[1] ?? TOPUP_MIN_USD));
       setCustom("");
       setError(null);
       setOpen(true);
@@ -168,7 +167,7 @@ export function AddCreditDialog({ testMode }: { testMode: boolean }) {
                 inputMode="numeric"
                 value={custom}
                 onChange={(e) => {
-                  const digits = e.target.value.replace(/\D/g, "").slice(0, 5);
+                  const digits = e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 8);
                   setCustom(digits);
                   setAmount(Number(digits) || 0);
                 }}
@@ -177,7 +176,7 @@ export function AddCreditDialog({ testMode }: { testMode: boolean }) {
               />
             </span>
             <span className={cn("mt-1.5 block text-xs", custom && !valid ? "text-red-600" : "text-slate-500")}>
-              Minimum {money(TOPUP_UNIT_USD)}, in steps of {money(TOPUP_UNIT_USD)}, up to {money(MAX_USD)}.
+              Any whole-dollar amount, from {money(TOPUP_MIN_USD)}. No maximum.
             </span>
           </label>
 

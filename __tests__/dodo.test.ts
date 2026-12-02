@@ -2,8 +2,8 @@ import { createHmac } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { planFromSubscription, TOPUP_PURPOSE, topupCreditUsd, verifyWebhook } from "@/lib/dodo";
-import { TOPUP_MAX_UNITS, TOPUP_UNIT_USD, topupUnits } from "@/lib/pricing";
+import { paymentCoversCredit, planFromSubscription, TOPUP_PURPOSE, topupCreditUsd, verifyWebhook } from "@/lib/dodo";
+import { TOPUP_MIN_USD, validTopup } from "@/lib/pricing";
 
 // A Standard Webhooks secret: "whsec_" + base64 key.
 const key = Buffer.from("super-secret-test-key-0123456789");
@@ -60,28 +60,35 @@ describe("Dodo subscription → plan", () => {
 });
 
 describe("Wallet top-ups", () => {
-  it("accepts whole $10 steps from $10 up to the maximum", () => {
-    expect(TOPUP_UNIT_USD).toBe(10);
-    expect(topupUnits(10)).toBe(1);
-    expect(topupUnits(50)).toBe(5);
-    expect(topupUnits(100)).toBe(10);
-    expect(topupUnits(TOPUP_UNIT_USD * TOPUP_MAX_UNITS)).toBe(TOPUP_MAX_UNITS);
+  it("accepts any whole-dollar amount from $1, with no maximum", () => {
+    expect(TOPUP_MIN_USD).toBe(1);
+    for (const ok of [1, 2, 7, 15, 999, 1000, 25_000, 1_000_000]) expect(validTopup(ok)).toBe(true);
   });
 
-  it("rejects zero, negatives, fractions, odd amounts and anything over the maximum", () => {
-    for (const bad of [0, -10, 5, 15, 10.5, Number.NaN, TOPUP_UNIT_USD * (TOPUP_MAX_UNITS + 1)]) expect(topupUnits(bad)).toBe(0);
+  it("rejects zero, negatives, cents, and amounts too big for Dodo (cents as int32)", () => {
+    for (const bad of [0, -10, 2.5, 10.99, Number.NaN, 30_000_000]) expect(validTopup(bad)).toBe(false);
   });
 
   it("reads the credit a paid top-up buys from the checkout metadata", () => {
-    expect(topupCreditUsd({ purpose: TOPUP_PURPOSE, credit_usd: "50", user_id: "u1" })).toBe(50);
+    expect(topupCreditUsd({ purpose: TOPUP_PURPOSE, credit_usd: "2", user_id: "u1" })).toBe(2);
+    expect(topupCreditUsd({ purpose: TOPUP_PURPOSE, credit_usd: "37", user_id: "u1" })).toBe(37);
   });
 
   it("ignores payments that aren't valid top-ups", () => {
     expect(topupCreditUsd(null)).toBe(0);
     expect(topupCreditUsd({ user_id: "u1" })).toBe(0); // a subscription payment
     expect(topupCreditUsd({ purpose: "something_else", credit_usd: "50" })).toBe(0);
-    expect(topupCreditUsd({ purpose: TOPUP_PURPOSE, credit_usd: "15" })).toBe(0);
-    expect(topupCreditUsd({ purpose: TOPUP_PURPOSE, credit_usd: "100000" })).toBe(0);
+    expect(topupCreditUsd({ purpose: TOPUP_PURPOSE, credit_usd: "0" })).toBe(0);
+    expect(topupCreditUsd({ purpose: TOPUP_PURPOSE, credit_usd: "2.5" })).toBe(0);
     expect(topupCreditUsd({ purpose: TOPUP_PURPOSE })).toBe(0);
+  });
+
+  it("only credits a USD payment that covers the credit (tax on top is fine)", () => {
+    expect(paymentCoversCredit({ total_amount: 200, currency: "USD" }, 2)).toBe(true);
+    expect(paymentCoversCredit({ total_amount: 236, currency: "USD" }, 2)).toBe(true); // + tax
+    expect(paymentCoversCredit({ total_amount: 100, currency: "USD" }, 2)).toBe(false); // 50% discount code
+    expect(paymentCoversCredit({ total_amount: 0, currency: "USD" }, 2)).toBe(false);
+    // Another currency can't be compared to USD credit; Dodo enforces the price there.
+    expect(paymentCoversCredit({ total_amount: 17000, currency: "INR" }, 2)).toBe(true);
   });
 });
