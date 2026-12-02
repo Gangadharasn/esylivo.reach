@@ -26,9 +26,9 @@ export function Pricing() {
                 dark ? "bg-jh-night-raised text-jh-surface" : "border border-jh-line bg-jh-surface text-jh-ink"
               }`}
             >
-              {dark && (
+              {plan.badge && (
                 <span className="t-small absolute top-8 right-8 rounded-[80px] bg-jh-accent px-4 py-1 font-bold text-white shadow-[0_0_0_6px_var(--jh-accent-soft)]">
-                  Most popular
+                  {plan.badge}
                 </span>
               )}
               <div className="flex flex-col gap-2">
