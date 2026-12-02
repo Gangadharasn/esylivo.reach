@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, Download, ExternalLink, Loader2 } from "lucide-react";
+import { Check, ExternalLink, Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 
+import { DownloadResume } from "@/components/download-resume";
 import { PdfPages } from "@/components/pdf-pages";
 import { RESUME_TEMPLATES, type ResumeTemplate, type ResumeTemplateId } from "@/lib/resume-templates";
 import { cn } from "@/lib/utils";
@@ -10,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { saveTemplateAction } from "./actions";
 
 /** Template list on the left, live PDF of the user's own resume in the chosen template on the right. */
-export function ResumeStudio({ current }: { current: string }) {
+export function ResumeStudio({ current, price }: { current: string; price: string }) {
   const [selected, setSelected] = useState(current);
   const [saving, start] = useTransition();
   const active = RESUME_TEMPLATES.find((t) => t.id === selected) ?? RESUME_TEMPLATES[0];
@@ -75,9 +76,7 @@ export function ResumeStudio({ current }: { current: string }) {
               <a href={pdfUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">
                 <ExternalLink className="size-4" /> Open
               </a>
-              <a href={pdfUrl} download className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800">
-                <Download className="size-4" /> Download
-              </a>
+              <DownloadResume postId="general" template={active.id} price={price} className="rounded-lg px-3 py-2 font-medium" />
             </div>
           </div>
           {/* Drawn page by page, so it also works on phones (which can't show a PDF inside a page). */}

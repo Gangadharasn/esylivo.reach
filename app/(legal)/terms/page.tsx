@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { FREE_CREDIT_USD, PRO_PRICE_USD } from "@/lib/pricing";
+import { FREE_CREDIT_USD, TOPUP_UNIT_USD } from "@/lib/pricing";
 
 export const metadata: Metadata = { title: "Terms of Service", description: "The terms for using Esylivo JobHunt." };
 
@@ -50,14 +50,15 @@ export default function TermsPage() {
       <ul>
         <li>Job searches use credits. New accounts receive ${FREE_CREDIT_USD} of free credit.</li>
         <li>
-          The Pro plan costs ${PRO_PRICE_USD} per month, billed through Dodo Payments, and adds credit each month. Unused credit carries over while your
-          account is open.
+          You can add credit to your wallet at any time, from ${TOPUP_UNIT_USD}, as a one-time payment through Dodo Payments. There is no subscription and
+          nothing renews. Credit doesn&apos;t expire while your account is open.
         </li>
         <li>Credits have no cash value, can&apos;t be transferred, and aren&apos;t refundable except where the law requires.</li>
         <li>
-          You can cancel Pro at any time from the Billing page. You keep Pro until the end of the period you paid for. We don&apos;t refund partial months.
+          If you subscribed to the earlier monthly Pro plan, you can cancel it at any time from the Wallet page. You keep it until the end of the period you
+          paid for. We don&apos;t refund partial months.
         </li>
-        <li>We may change prices with at least 30 days&apos; notice; changes apply from your next billing period.</li>
+        <li>We may change prices with at least 30 days&apos; notice; changes apply to credit you add after the change.</li>
       </ul>
 
       <h2>5. Referrals</h2>

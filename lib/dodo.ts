@@ -2,9 +2,14 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-// Dodo Payments handles the Pro subscription (cards, UPI, tax, invoices). Setup:
-// one subscription product priced at PRO_PRICE_USD per month, and a webhook to
-// https://<domain>/api/billing/webhook for the subscription.* and payment.* events.
+import { topupUnits } from "@/lib/pricing";
+
+// Dodo Payments takes payments (cards, UPI, tax, invoices). Setup:
+//  - Wallet top-ups (what we sell): a one-time product priced at TOPUP_UNIT_USD; a top-up of
+//    $N buys N / TOPUP_UNIT_USD of it. → DODO_TOPUP_PRODUCT_ID
+//  - Legacy Pro subscription (no longer sold): kept so existing subscribers keep working.
+//    → DODO_PRODUCT_ID
+//  - A webhook to https://<domain>/api/billing/webhook for payment.* and subscription.* events.
 // Docs: https://docs.dodopayments.com
 
 export function dodoConfig() {
@@ -12,6 +17,7 @@ export function dodoConfig() {
   return {
     apiKey: process.env.DODO_API_KEY ?? "",
     productId: process.env.DODO_PRODUCT_ID ?? "",
+    topupProductId: process.env.DODO_TOPUP_PRODUCT_ID ?? "",
     webhookSecret: process.env.DODO_WEBHOOK_SECRET ?? "",
     baseUrl: live ? "https://live.dodopayments.com" : "https://test.dodopayments.com",
     // Optional: lock the checkout currency/country (e.g. "USD" / "IN"); otherwise Dodo detects them.
@@ -30,6 +36,25 @@ export function paymentsConfigured() {
   return Boolean(c.apiKey && c.productId);
 }
 
+/** Wallet top-ups can be sold: API key and the one-time top-up product are set. */
+export function topupsConfigured() {
+  const c = dodoConfig();
+  return Boolean(c.apiKey && c.topupProductId);
+}
+
+/** Checkout metadata marking a wallet top-up; read back from the payment webhook. */
+export const TOPUP_PURPOSE = "wallet_topup";
+
+/**
+ * The credit (USD) a paid top-up buys, from the payment's metadata (which we set when creating
+ * the checkout, server side). 0 for anything that isn't a valid top-up.
+ */
+export function topupCreditUsd(metadata: Record<string, unknown> | null | undefined) {
+  if (metadata?.purpose !== TOPUP_PURPOSE) return 0;
+  const usd = Number(metadata.credit_usd);
+  return topupUnits(usd) ? usd : 0;
+}
+
 async function dodo<T>(path: string, init: RequestInit = {}): Promise<T> {
   const { apiKey, baseUrl } = dodoConfig();
   const res = await fetch(`${baseUrl}${path}`, {
@@ -46,7 +71,30 @@ async function dodo<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
-/** A hosted checkout page for the Pro subscription. `user_id` comes back on the webhooks. */
+/**
+ * A hosted checkout page for a one-time wallet top-up of `amountUsd` (a multiple of
+ * TOPUP_UNIT_USD). The metadata comes back on the payment webhook, which adds the credit.
+ */
+export async function createTopupCheckout(input: { userId: string; email: string; name: string; amountUsd: number; returnUrl: string }) {
+  const c = dodoConfig();
+  const quantity = topupUnits(input.amountUsd);
+  if (!quantity) throw new Error("Invalid top-up amount.");
+  const body = await dodo<{ session_id: string; checkout_url: string }>("/checkouts", {
+    method: "POST",
+    body: JSON.stringify({
+      product_cart: [{ product_id: c.topupProductId, quantity }],
+      customer: { email: input.email, name: input.name },
+      return_url: input.returnUrl,
+      metadata: { user_id: input.userId, purpose: TOPUP_PURPOSE, credit_usd: String(input.amountUsd) },
+      ...(c.currency ? { billing_currency: c.currency } : {}),
+      ...(c.country ? { billing_address: { country: c.country } } : {}),
+    }),
+  });
+  if (!body.checkout_url) throw new Error("No checkout URL returned.");
+  return body.checkout_url;
+}
+
+/** A hosted checkout page for the (legacy) Pro subscription. `user_id` comes back on the webhooks. */
 export async function createCheckout(input: { userId: string; email: string; name: string; returnUrl: string }) {
   const c = dodoConfig();
   const body = await dodo<{ session_id: string; checkout_url: string }>("/checkouts", {

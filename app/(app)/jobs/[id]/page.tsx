@@ -22,12 +22,14 @@ import { notFound } from "next/navigation";
 
 import { StatusBadge } from "@/components/badges";
 import { CompanyLogo } from "@/components/company-logo";
+import { DownloadResume } from "@/components/download-resume";
 import { SourceLogo } from "@/components/source-logo";
 import { TechChip } from "@/components/tech-chip";
 import { requireUser } from "@/lib/auth";
 import { aiEnabled } from "@/lib/ai";
 import { companyInfo } from "@/lib/company";
 import { draftEmail, smtpReady } from "@/lib/outreach";
+import { formatCredits, RESUME_DOWNLOAD_USD, toMicros } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { splitList } from "@/lib/profile";
 import { matchJob } from "@/lib/skills";
@@ -118,13 +120,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               </a>
             ) : null}
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-              <a
-                href={`/api/jobs/${post.id}/resume`}
-                target="_blank"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
-              >
-                <FileText className="size-4" /> Tailored resume
-              </a>
+              <DownloadResume postId={post.id} price={formatCredits(toMicros(RESUME_DOWNLOAD_USD))} label="Tailored resume" />
               <SaveJob postId={post.id} saved={post.saved} />
             </div>
           </div>

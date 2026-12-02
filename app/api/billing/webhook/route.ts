@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { grantCredits } from "@/lib/credits";
-import { dodoConfig, getSubscription, planFromSubscription, verifyWebhook, type DodoSubscription } from "@/lib/dodo";
+import { dodoConfig, getSubscription, planFromSubscription, topupCreditUsd, verifyWebhook, type DodoSubscription } from "@/lib/dodo";
 import { PRO_CREDIT_USD } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { rewardReferrer } from "@/lib/referrals";
@@ -20,8 +20,10 @@ type Payment = {
 
 /**
  * Dodo Payments → Esylivo JobHunt.
- *  - subscription.* keeps the user's plan in sync (active, cancelled, on hold, expired…).
- *  - payment.succeeded for the subscription (first charge and every renewal) adds a month
+ *  - payment.succeeded for a wallet top-up adds the credit it bought, once per payment_id,
+ *    and pays the referrer on the user's first payment.
+ *  - subscription.* keeps a (legacy) Pro subscriber's plan in sync (active, cancelled, …).
+ *  - payment.succeeded for a subscription (first charge and every renewal) adds a month
  *    of credit, once per payment_id, and pays the referrer on the user's first payment.
  * Non-2xx makes Dodo retry, so only bad requests get 4xx.
  */
@@ -62,6 +64,18 @@ export async function POST(request: Request) {
 
     if (type === "payment.succeeded") {
       const p = data as Payment;
+
+      // Wallet top-up: one-time payment whose checkout we tagged with the credit it buys.
+      const topupUsd = topupCreditUsd(p.metadata);
+      if (topupUsd) {
+        if (!p.payment_id || !(Number(p.total_amount) > 0)) return NextResponse.json({ received: true, ignored: "unpaid-topup" });
+        const user = await findUser(p.metadata, "", p.customer);
+        if (!user) return NextResponse.json({ received: true, applied: "no-matching-user" });
+        const granted = await grantCredits(user.id, topupUsd, "TOPUP", `Added $${topupUsd} credit`, `dodo-payment:${p.payment_id}`);
+        if (granted) await rewardReferrer(user.id);
+        return NextResponse.json({ received: true, applied: granted ? "topup" : "already-credited" });
+      }
+
       const subscriptionId = p.subscription_id || p.subscription_ids?.[0] || "";
       // Only subscription charges with real money (not a $0 trial start, not one-off payments).
       if (!p.payment_id || !subscriptionId || !(Number(p.total_amount) > 0)) {

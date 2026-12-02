@@ -13,9 +13,26 @@ const num = (value: string | undefined, fallback: number) => {
 
 export const CREDIT_MARKUP = num(process.env.CREDIT_MARKUP, 2);
 export const FREE_CREDIT_USD = num(process.env.FREE_CREDIT_USD, 2);
+/** Legacy monthly Pro subscription (no longer sold; kept so existing subscribers keep working). */
 export const PRO_PRICE_USD = num(process.env.PRO_PRICE_USD, 10);
 /** Credit added for each paid Pro month: what the user paid. */
 export const PRO_CREDIT_USD = PRO_PRICE_USD;
+
+/**
+ * Wallet top-ups: one-time payments in $TOPUP_UNIT_USD steps (the Dodo product's price),
+ * bought as a quantity of that product. Credit never expires; searches draw from it.
+ */
+export const TOPUP_UNIT_USD = num(process.env.TOPUP_UNIT_USD, 10);
+/** Credit charged to download a resume (preview stays free); a new version of it costs again. */
+export const RESUME_DOWNLOAD_USD = num(process.env.RESUME_DOWNLOAD_USD, 0.5);
+export const TOPUP_MAX_UNITS = 100;
+export const TOPUP_OPTIONS_USD = [1, 2, 5, 10].map((units) => units * TOPUP_UNIT_USD);
+
+/** Whole number of top-up units for an amount, or 0 if it isn't a valid top-up amount. */
+export function topupUnits(amountUsd: number) {
+  const units = amountUsd / TOPUP_UNIT_USD;
+  return Number.isInteger(units) && units >= 1 && units <= TOPUP_MAX_UNITS ? units : 0;
+}
 
 /** Apify's price per result and per actor run, in USD (their highest, free-tier prices). */
 export type SourcePricing = { perResult: number; perRun: number };

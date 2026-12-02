@@ -1,43 +1,46 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireUser } from "@/lib/auth";
 import { grantCredits } from "@/lib/credits";
+import { createTopupCheckout, customerPortalLink, paymentsBypassed, topupsConfigured } from "@/lib/dodo";
+import { TOPUP_MAX_UNITS, TOPUP_UNIT_USD, topupUnits } from "@/lib/pricing";
 import { rewardReferrer } from "@/lib/referrals";
-import { createCheckout, customerPortalLink, paymentsBypassed, paymentsConfigured } from "@/lib/dodo";
-import { PRO_CREDIT_USD } from "@/lib/pricing";
-import { prisma } from "@/lib/prisma";
 import { appUrl } from "@/lib/utils";
 
-export async function upgradeAction() {
+/**
+ * Adds `amountUsd` to the user's wallet: opens Dodo's checkout for a one-time payment
+ * (the webhook adds the credit once it's paid), or adds it straight away in test mode.
+ */
+export async function addCreditAction(amountUsd: number) {
   const user = await requireUser();
-
-  if (paymentsBypassed()) {
-    // Test mode: one month of Pro and its credit, no payment.
-    const month = new Date().toISOString().slice(0, 7);
-    await grantCredits(user.id, PRO_CREDIT_USD, "SUBSCRIPTION", "Pro plan: monthly credit (test mode)", `test:${user.id}:${month}`);
-    await rewardReferrer(user.id);
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { plan: "PRO", planStatus: "active", planRenewsAt: new Date(Date.now() + 30 * 86_400_000) },
-    });
-    revalidatePath("/", "layout");
-    redirect("/billing?upgraded=1");
+  if (!topupUnits(amountUsd)) {
+    return { error: `Choose an amount in steps of $${TOPUP_UNIT_USD}, from $${TOPUP_UNIT_USD} to $${TOPUP_UNIT_USD * TOPUP_MAX_UNITS}.` };
   }
 
-  if (!paymentsConfigured()) return { error: "Payments aren't set up yet. Please try again later." };
+  if (paymentsBypassed()) {
+    // Test mode: add the credit without taking a payment.
+    await grantCredits(user.id, amountUsd, "TOPUP", `Added $${amountUsd} credit (test mode)`, `test-topup:${randomUUID()}`);
+    await rewardReferrer(user.id);
+    revalidatePath("/", "layout");
+    redirect(`/billing?added=${amountUsd}`);
+  }
+
+  if (!topupsConfigured()) return { error: "Payments aren't set up yet. Please try again later." };
   let url: string;
   try {
-    url = await createCheckout({ userId: user.id, email: user.email, name: user.name, returnUrl: appUrl("/billing?upgraded=1") });
+    url = await createTopupCheckout({ userId: user.id, email: user.email, name: user.name, amountUsd, returnUrl: appUrl(`/billing?added=${amountUsd}`) });
   } catch {
     return { error: "Couldn't open the payment page. Please try again." };
   }
   redirect(url);
 }
 
-/** Dodo's customer portal: change card, download invoices, cancel. */
+/** Dodo's customer portal (for people still on the old Pro subscription): card, invoices, cancel. */
 export async function manageSubscriptionAction() {
   const user = await requireUser();
   if (!user.customerId) return { error: "No subscription to manage." };

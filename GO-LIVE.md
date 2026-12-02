@@ -44,8 +44,8 @@ In [Google Cloud Console](https://console.cloud.google.com):
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | from step 2 |
 | `ADMIN_EMAILS` | `esylivo@gmail.com` |
 | `SKIP_PAYMENT_GATEWAY` | `false` |
-| `DODO_ENVIRONMENT`, `DODO_API_KEY`, `DODO_PRODUCT_ID`, `DODO_WEBHOOK_SECRET` | from step 5 |
-| `CREDIT_MARKUP`, `FREE_CREDIT_USD`, `PRO_PRICE_USD` | `2`, `2`, `10` (or your prices) |
+| `DODO_ENVIRONMENT`, `DODO_API_KEY`, `DODO_TOPUP_PRODUCT_ID`, `DODO_WEBHOOK_SECRET` | from step 5 |
+| `CREDIT_MARKUP`, `FREE_CREDIT_USD`, `TOPUP_UNIT_USD` | `2`, `2`, `10` (or your prices) |
 | `REFERRAL_REWARD_USD`, `REFERRAL_FRIEND_BONUS_USD` | `10`, `0` |
 | `SEARCH_CACHE_HOURS`, `CACHED_SEARCH_CHARGE_PCT` | `12`, `100` |
 | `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` | optional, for AI-written emails and summaries |
@@ -62,12 +62,12 @@ In [Google Cloud Console](https://console.cloud.google.com):
 
 Do this first in **Test mode** (toggle top-right in the Dodo dashboard), then repeat in **Live mode**.
 
-- [ ] **Products → Create product → Subscription**: name "Esylivo JobHunt Pro", price `PRO_PRICE_USD` (USD), payment frequency **every 1 month**, subscription period **long (e.g. 10 years)** so it keeps renewing. Copy the product ID (`pdt_...`) → `DODO_PRODUCT_ID`.
+- [ ] **Products → Create product → One-time payment**: name "Esylivo JobHunt credit", price `TOPUP_UNIT_USD` (USD, e.g. $10), and allow quantity so a $50 top-up is 5 × $10. Copy the product ID (`pdt_...`) → `DODO_TOPUP_PRODUCT_ID`. (The old monthly Pro subscription product, `DODO_PRODUCT_ID`, is only needed while someone is still subscribed to it.)
 - [ ] **Developer → API Keys** → create a key → `DODO_API_KEY`. Set `DODO_ENVIRONMENT` to `test_mode` or `live_mode` to match the key.
 - [ ] **Developer → Webhooks → Add endpoint**: `https://<your-domain>/api/billing/webhook`, events **payment.succeeded** and all **subscription.*** events. Copy the signing secret (`whsec_...`) → `DODO_WEBHOOK_SECRET`.
 - [ ] **Business settings**: add your business details, the support email, and the Privacy/Terms links. Live mode needs Dodo's business verification (KYC) to be approved.
 - [ ] Set `SKIP_PAYMENT_GATEWAY="false"` and redeploy.
-- [ ] Test purchase in test mode (Dodo's test card is shown on their checkout page): the plan shows **Pro**, **$10 credit** appears in Billing, **Manage subscription** opens Dodo's portal, and for a referred account the referrer gets their $10. Then switch to live keys.
+- [ ] Test purchase in test mode (Dodo's test card is shown on their checkout page): on **Wallet & credits**, add $10 and then $50; each amount appears in the wallet and the credit history once, and for a referred account the referrer gets their reward on the first top-up. Then switch to live keys.
 
 ## 6. Admin access
 

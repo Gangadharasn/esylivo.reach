@@ -64,12 +64,12 @@ function profileText(p: Profile) {
 export async function buildResume(
   user: User,
   post: Pick<Post, "content" | "jobTitle">,
-  { useAi = true, template = user.resumeTemplate }: { useAi?: boolean; template?: string } = {},
+  { useAi = true, template = user.resumeTemplate, watermark = false }: { useAi?: boolean; template?: string; watermark?: boolean } = {},
 ) {
   const profile = toProfile(user);
   const summary = useAi && post.content ? await aiSummary({ profileText: profileText(profile), job: post.content }) : null;
   const resume = tailorResume(profile, post, summary ?? undefined);
-  return { resume, pdf: await resumePdf(resume, template), fileName: resumeFileName(profile.name) };
+  return { resume, pdf: await resumePdf(resume, template, { watermark }), fileName: resumeFileName(profile.name) };
 }
 
 /** Everything an email template can use, for one job. Also feeds the live preview in Email setup. */

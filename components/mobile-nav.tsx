@@ -113,7 +113,7 @@ export function UserMenu({ name, email, plan }: { name: string; email: string; p
             <MailCheck className="size-4 text-slate-400" /> Applications
           </Link>
           <Link href="/billing" className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
-            <Coins className="size-4 text-slate-400" /> Billing & credits
+            <Coins className="size-4 text-slate-400" /> Wallet & credits
           </Link>
           <Link href="/settings" className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
             <Settings className="size-4 text-slate-400" /> Settings

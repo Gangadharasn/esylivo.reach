@@ -52,7 +52,11 @@ const DENSITY = {
 } as const;
 
 /** Single-column, ATS-friendly resume PDF in the chosen template. Resolves with the file bytes. */
-export function resumePdf(r: TailoredResume, templateId?: string): Promise<Buffer> {
+/**
+ * Renders the resume to PDF. `watermark` stamps a faint diagonal "PREVIEW" on every page: the
+ * free in-app preview gets it, paid downloads and emailed applications don't.
+ */
+export function resumePdf(r: TailoredResume, templateId?: string, { watermark = false }: { watermark?: boolean } = {}): Promise<Buffer> {
   const tpl = templateById(templateId);
   const t = THEMES[tpl.id];
   const D = DENSITY[tpl.density];
@@ -73,6 +77,8 @@ export function resumePdf(r: TailoredResume, templateId?: string): Promise<Buffe
     margins: { top: 0, left: L, right: MARGIN, bottom: MARGIN },
     font: embedded ? fonts.R : undefined,
     info: { Title: `${r.name} - Resume`, Author: r.name },
+    // Keep pages in memory so the preview watermark can be drawn over each one at the end.
+    bufferPages: watermark,
   });
   for (const [key, file] of Object.entries(fonts)) doc.registerFont(key, file);
 
@@ -313,6 +319,19 @@ export function resumePdf(r: TailoredResume, templateId?: string): Promise<Buffe
   if (r.certifications.length) {
     section("Certifications");
     r.certifications.forEach((c) => bullet(c));
+  }
+
+  if (watermark) {
+    const range = doc.bufferedPageRange();
+    for (let i = range.start; i < range.start + range.count; i++) {
+      doc.switchToPage(i);
+      const { width, height } = doc.page;
+      doc.save();
+      doc.rotate(-35, { origin: [width / 2, height / 2] });
+      doc.font(fonts.B).fontSize(96).fillColor("#64748b").fillOpacity(0.13);
+      doc.text("PREVIEW", 0, height / 2 - 48, { width, align: "center", lineBreak: false });
+      doc.restore();
+    }
   }
 
   doc.end();
