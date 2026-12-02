@@ -137,4 +137,5 @@ export async function setSavedAction(id: string, saved: boolean) {
   const user = await requireUser();
   await prisma.jobPost.updateMany({ where: { id, userId: user.id }, data: { saved } });
   refresh();
+  revalidatePath(`/jobs/${id}`);
 }
