@@ -1,6 +1,6 @@
 import "server-only";
 
-import { runActor } from "@/lib/apify";
+import { apifyConfigured, runActorWithFailover } from "@/lib/apify-tokens";
 import { pdfText } from "@/lib/pdf-text";
 import type { Profile } from "@/lib/profile";
 import { parseResumeText, type ParsedResume } from "@/lib/resume-parse";
@@ -94,9 +94,9 @@ export function mapLinkedin(p: LinkedinProfile, url: string): ParsedResume {
 export async function importFromLinkedin(input: string): Promise<Result> {
   const url = linkedinProfileUrl(input);
   if (!url) return { ok: false, error: "Paste your LinkedIn profile link, like https://www.linkedin.com/in/your-name" };
-  if (!process.env.APIFY_TOKEN) return { ok: false, error: "LinkedIn import isn't available right now. Upload your resume PDF instead." };
+  if (!apifyConfigured()) return { ok: false, error: "LinkedIn import isn't available right now. Upload your resume PDF instead." };
   try {
-    const items = await runActor(LINKEDIN_ACTOR, process.env.APIFY_TOKEN, { queries: [url] });
+    const items = await runActorWithFailover(LINKEDIN_ACTOR, { queries: [url] });
     const profile = items[0] as LinkedinProfile | undefined;
     if (!profile || (!profile.firstName && !profile.headline && !profile.experience?.length)) {
       return { ok: false, error: "We couldn't read that LinkedIn profile. Check it's public, or upload your LinkedIn PDF (Profile → More → Save to PDF)." };

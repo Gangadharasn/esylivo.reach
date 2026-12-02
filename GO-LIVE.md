@@ -40,7 +40,7 @@ In [Google Cloud Console](https://console.cloud.google.com):
 | `SESSION_SECRET` | 64-char random hex: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. **Never change it later**: it also decrypts saved Gmail tokens. |
 | `APP_URL` | `https://<your-domain>` (no trailing slash) |
 | `CRON_SECRET` | another random hex string |
-| `APIFY_TOKEN` | from Apify → Settings → Integrations |
+| `APIFY_TOKENS` | from Apify → Settings → Integrations; several accounts comma-separated (`tok1,tok2,tok3`) and they fail over in order |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | from step 2 |
 | `ADMIN_EMAILS` | `esylivo@gmail.com` |
 | `SKIP_PAYMENT_GATEWAY` | `false` |
@@ -56,7 +56,7 @@ In [Google Cloud Console](https://console.cloud.google.com):
 
 ## 4. Apify
 
-- [ ] Top up the account and set a **monthly usage limit** (Billing → Limits) so a bug can't run up a bill. The admin portal shows usage against this limit.
+- [ ] Top up each account and set a **monthly usage limit** (Billing → Limits) so a bug can't run up a bill. When one account hits its limit or runs out of credit, searches move to the next token in `APIFY_TOKENS`. The admin portal shows every account's usage against its limit.
 
 ## 5. Payments (Dodo Payments)
 

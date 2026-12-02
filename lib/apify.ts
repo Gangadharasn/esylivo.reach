@@ -20,6 +20,20 @@ export const POSTED_LABELS: Record<string, string> = {
 /** Posted-within window in days, for the job boards (which take day counts). */
 export const POSTED_DAYS: Record<string, number> = { "24h": 1, week: 7, month: 30, "3months": 90 };
 
+/**
+ * A problem with the Apify account behind a token (rejected, out of credit, over its usage
+ * limit, rate-limited), not with the actor run itself: another token can retry the run.
+ */
+export class ApifyTokenError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "ApifyTokenError";
+  }
+}
+
 export async function runActor(actor: string, token: string, input: unknown): Promise<unknown[]> {
   const res = await fetch(`${API_BASE}/v2/acts/${actor}/run-sync-get-dataset-items?timeout=280&format=json`, {
     method: "POST",
@@ -27,8 +41,9 @@ export async function runActor(actor: string, token: string, input: unknown): Pr
     body: JSON.stringify(input),
     signal: AbortSignal.timeout(300_000),
   });
-  if (res.status === 401 || res.status === 403) throw new Error("Apify rejected the token.");
-  if (res.status === 402) throw new Error("The Apify account is out of credit.");
+  if (res.status === 401 || res.status === 403) throw new ApifyTokenError("Apify rejected the token.", res.status);
+  if (res.status === 402) throw new ApifyTokenError("The Apify account is out of credit.", res.status);
+  if (res.status === 429) throw new ApifyTokenError("The Apify account is rate-limited.", res.status);
   if (!res.ok) throw new Error(`Apify run of ${actor} failed (${res.status}).`);
   const data = await res.json();
   return Array.isArray(data) ? data : [];
