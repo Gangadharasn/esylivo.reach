@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { googleConfigured } from "@/lib/google";
 import { formatCredits } from "@/lib/pricing";
 import { searchCostEstimate, searchKeywords } from "@/lib/search";
+import { profileCourse } from "@/lib/queries";
 import { parseSources } from "@/lib/sources";
 
 import { SettingsForm } from "./settings-form";
@@ -39,6 +40,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             autoSearch: user.autoSearch,
                 careerStage: user.careerStage,
                 availableFrom: user.availableFrom,
+                course: profileCourse(user),
             jobSources: parseSources(user.jobSources),
             costEstimate: formatCredits(searchCostEstimate(user)),
             credits: formatCredits(user.creditMicros),

@@ -6,7 +6,7 @@ import { useActionState, useEffect, useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Input, Select, Textarea } from "@/components/ui";
 import { POSTED_LABELS, POSTED_LIMITS } from "@/lib/apify";
-import { CAREER_STAGES, careerStage, STAGE_INFO } from "@/lib/career";
+import { CAREER_STAGES, careerStage, courseKeywords, STAGE_INFO, stageKeyword } from "@/lib/career";
 import { SOURCE_KEYS, SOURCES } from "@/lib/sources";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,8 @@ export type Prefs = {
   autoSearch: boolean;
   careerStage: string;
   availableFrom: string;
+  /** Latest education entry's degree; students and freshers are searched by it. */
+  course: string;
   jobSources: string[];
   costEstimate: string;
   credits: string;
@@ -103,8 +105,19 @@ function PrefsFields({
   const saved = careerStage(p.careerStage);
   const [stage, setStage] = useState(saved);
   useEffect(() => setStage(saved), [saved]);
+  // Live "we'll search" preview under the course box (the input itself stays uncontrolled).
+  const [course, setCourse] = useState(p.course);
+  useEffect(() => setCourse(p.course), [p.course]);
+  const coursePreview = courseKeywords(course);
   return (
-    <form action={action} className={className} onReset={() => setStage(saved)}>
+    <form
+      action={action}
+      className={className}
+      onReset={() => {
+        setStage(saved);
+        setCourse(p.course);
+      }}
+    >
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium text-slate-700">I am a</legend>
         <div className={cn("grid gap-2", narrow ? "grid-cols-3" : "grid-cols-3 sm:max-w-xl")}>
@@ -124,12 +137,36 @@ function PrefsFields({
         </div>
         <p className="mt-1.5 text-xs text-slate-500">
           {stage === "STUDENT"
-            ? "We search for internships and hide jobs that ask for work experience. Tip: tick Internshala below."
+            ? "We search internships for your course and hide jobs that ask for work experience."
             : stage === "FRESHER"
-              ? "We search for fresher and entry-level jobs and hide ones asking for 2+ years. Tip: tick Internshala below."
-              : "We search for jobs that match your skills and experience."}
+              ? "We search fresher and entry-level jobs for your course and hide ones asking for 2+ years."
+              : "We search jobs for the titles you enter below."}
         </p>
       </fieldset>
+
+      {/* Students and freshers: the course decides the search. Experienced: keywords do. */}
+      {stage !== "EXPERIENCED" ? (
+        <Field
+          label={stage === "STUDENT" ? "Your course" : "Your degree"}
+          htmlFor="course"
+          error={e.course}
+          hint={
+            coursePreview.length
+              ? `We'll search: ${coursePreview.map((k) => stageKeyword(k, stage)).join(" · ")}`
+              : "Like “B.Tech Computer Science”, “BCA” or “B.Com”."
+          }
+        >
+          <Input
+            id="course"
+            name="course"
+            required
+            defaultValue={p.course}
+            onChange={(ev) => setCourse(ev.target.value)}
+            placeholder="B.Tech Computer Science"
+            maxLength={150}
+          />
+        </Field>
+      ) : null}
       {stage === "STUDENT" ? (
         <Field label="Available for an internship from (optional)" htmlFor="availableFrom" hint="Shown to recruiters, e.g. “May 2027” or “Immediately”.">
           <Input id="availableFrom" name="availableFrom" defaultValue={p.availableFrom} placeholder="May 2027" />
@@ -137,18 +174,30 @@ function PrefsFields({
       ) : (
         <input type="hidden" name="availableFrom" value={p.availableFrom} />
       )}
-      <Field
-        label="Job keywords"
-        htmlFor="jobKeywords"
-        error={e.jobKeywords}
-        hint={
-          stage === "EXPERIENCED"
-            ? "One per line, up to 5. Optional: leave empty and we search by your job title and skills (shown greyed above)."
-            : "Optional, one per line. Leave empty and we search by your course and skills (shown greyed above)."
-        }
-      >
-        <Textarea id="jobKeywords" name="jobKeywords" defaultValue={p.jobKeywords} placeholder={p.suggested} className="min-h-20" />
-      </Field>
+      {stage === "STUDENT" ? (
+        // Students search by course only.
+        <input type="hidden" name="jobKeywords" value="" />
+      ) : (
+        <Field
+          label={stage === "EXPERIENCED" ? "Job titles to search for" : "Job keywords (optional)"}
+          htmlFor="jobKeywords"
+          error={e.jobKeywords}
+          hint={
+            stage === "EXPERIENCED"
+              ? "Required. One per line, up to 5, like the titles you'd apply for."
+              : "Add roles you want besides your course, one per line. Leave empty to search by course only."
+          }
+        >
+          <Textarea
+            id="jobKeywords"
+            name="jobKeywords"
+            required={stage === "EXPERIENCED"}
+            defaultValue={p.jobKeywords}
+            placeholder={stage === "EXPERIENCED" ? p.suggested || "Backend Developer\nNode.js Developer" : "React Developer\nData Analyst"}
+            className="min-h-20"
+          />
+        </Field>
+      )}
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium text-slate-700">Search on</legend>
         <div className="flex flex-wrap gap-2">

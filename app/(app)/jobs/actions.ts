@@ -51,24 +51,20 @@ async function startSearch(userId: string) {
  * Students and freshers also give their course, which becomes (or updates) their latest
  * education entry; searches use it when they haven't typed keywords.
  */
-export async function setCareerStageAction(stage: string, availableFrom = "", course = "") {
+export async function setCareerStageAction(stage: string, availableFrom = "", course = "", keywords = "") {
   const user = await requireUser();
   if (!(CAREER_STAGES as readonly string[]).includes(stage)) return { error: "Choose one option." };
-  const early = stage === "STUDENT" || stage === "FRESHER";
-  const degree = course.trim().slice(0, 150);
-  if (early && !degree) return { error: "Enter your course, like “B.Tech Computer Science”." };
-  let education = user.education;
-  if (early) {
-    const list = toProfile(user).education;
-    education = JSON.stringify(list.length ? [{ ...list[0], degree }, ...list.slice(1)] : [{ degree, school: "", year: "", score: "" }]);
-  }
+  const list = keywords.split(/[,\n]/).map((k) => k.trim().slice(0, 120)).filter(Boolean).slice(0, 5);
+  // Freshers set keywords later in search settings if they want; keep any they already have.
+  const fields = stageSearchFields(user, stage, course, stage === "FRESHER" && !list.length ? user.jobKeywords.split("\n").filter(Boolean) : list);
+  if ("errors" in fields) return { error: Object.values(fields.errors)[0] };
   await prisma.user.update({
     where: { id: user.id },
     data: {
       careerStage: stage,
       careerStageSetAt: new Date(),
       availableFrom: stage === "STUDENT" ? availableFrom.trim().slice(0, 40) : user.availableFrom,
-      education,
+      ...fields.data,
     },
   });
   // Never searched yet: start now, from the course or profile, so jobs arrive without a settings form.
@@ -83,6 +79,34 @@ export async function searchNowAction() {
   return startSearch(user.id);
 }
 
+/**
+ * What each stage must give us to search:
+ * - Student: their course (keywords aren't asked; the course decides the search).
+ * - Fresher: their course, plus keywords if they want.
+ * - Experienced: at least one keyword (no course).
+ * Returns field errors, or the education and keywords to save.
+ */
+function stageSearchFields(
+  user: Parameters<typeof toProfile>[0],
+  stage: string,
+  course: string,
+  keywords: string[],
+): { errors: Record<string, string> } | { data: { education: string; jobKeywords: string } } {
+  const errors: Record<string, string> = {};
+  const degree = course.trim().slice(0, 150);
+  const early = stage === "STUDENT" || stage === "FRESHER";
+  if (early && !degree) errors.course = "Enter your course, like “B.Tech Computer Science”.";
+  if (stage === "EXPERIENCED" && !keywords.length) errors.jobKeywords = "Add at least one job title or keyword, like “Backend Developer”.";
+  if (Object.keys(errors).length) return { errors };
+  let education = user.education;
+  if (early) {
+    const list = toProfile(user).education;
+    education = JSON.stringify(list.length ? [{ ...list[0], degree }, ...list.slice(1)] : [{ degree, school: "", year: "", score: "" }]);
+  }
+  // Students search by course only, so keywords they can't see aren't kept.
+  return { data: { education, jobKeywords: stage === "STUDENT" ? "" : keywords.join("\n") } };
+}
+
 export async function savePreferencesAction(_: PreferencesState, formData: FormData): Promise<PreferencesState> {
   const user = await requireUser();
   const parsed = preferencesSchema.safeParse(Object.fromEntries(formData));
@@ -90,9 +114,11 @@ export async function savePreferencesAction(_: PreferencesState, formData: FormD
   const sources = parseSources(formData.getAll("jobSources").map(String).join(","));
   if (!sources.length) return { errors: { jobSources: "Choose at least one job site" } };
   const { jobKeywords, ...rest } = parsed.data;
+  const fields = stageSearchFields(user, rest.careerStage, String(formData.get("course") ?? ""), jobKeywords);
+  if ("errors" in fields) return { errors: fields.errors };
   await prisma.user.update({
     where: { id: user.id },
-    data: { ...rest, jobKeywords: jobKeywords.join("\n"), jobSources: sources.join(","), careerStageSetAt: user.careerStageSetAt ?? new Date() },
+    data: { ...rest, ...fields.data, jobSources: sources.join(","), careerStageSetAt: user.careerStageSetAt ?? new Date() },
   });
   // Show the saved values everywhere, even if the search can't start (the form resets to them).
   refresh();

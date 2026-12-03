@@ -86,7 +86,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       {/* First ask Student / Fresher / Experienced (everyone who hasn't chosen, new or existing). */}
       {!user.careerStageSetAt ? (
-        <StagePicker course={profileCourse(user)} />
+        <StagePicker course={profileCourse(user)} title={user.jobKeywords.split("\n")[0] || user.headline} />
       ) : /* Then, on first login: offer to import a resume or LinkedIn profile, or fill in manually. */
       !user.onboardedAt && !user.headline && !user.skills && user.experience === "[]" ? (
         <ProfileImport variant="modal" />

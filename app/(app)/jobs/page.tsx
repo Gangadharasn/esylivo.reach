@@ -6,7 +6,7 @@ import { SearchStatus } from "@/components/search-status";
 import { Input, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { careerStage, jobWhereForStage } from "@/lib/career";
-import { usingProfileKeywords } from "@/lib/queries";
+import { profileCourse, usingProfileKeywords } from "@/lib/queries";
 import { companyInfo } from "@/lib/company";
 import { smtpReady } from "@/lib/outreach";
 import { prisma } from "@/lib/prisma";
@@ -158,6 +158,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                 autoSearch: user.autoSearch,
                 careerStage: user.careerStage,
                 availableFrom: user.availableFrom,
+                course: profileCourse(user),
                 jobSources: parseSources(user.jobSources),
                 costEstimate: formatCredits(searchCostEstimate(user)),
                 credits: formatCredits(user.creditMicros),
