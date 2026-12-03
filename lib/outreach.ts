@@ -178,13 +178,16 @@ export async function sendApplication(
   if (recent) return { ok: false, error: `You already emailed ${to} in the last ${RECONTACT_DAYS} days.` };
 
   // A body typed in the composer is sent as is; otherwise it's written from the job description.
+  // The email and the tailored resume (each may wait on AI) are prepared at the same time.
+  const resume = buildResume(user, post);
+  resume.catch(() => {}); // handled below; avoids an unhandled rejection while the email is written
   const draft = opts.body?.trim() ? null : await composeEmail(user, post);
   const subject = opts.subject?.trim() || draft?.subject || draftEmail(user, post).subject;
   const body = opts.body?.trim() || draft!.body;
 
   try {
     // The resume tailored to this job description goes with every application.
-    const { pdf, fileName } = await buildResume(user, post);
+    const { pdf, fileName } = await resume;
     const attachments = [{ filename: fileName, content: pdf, contentType: "application/pdf" }];
     if (test) {
       // Exactly what the recruiter would get, but delivered to the admin, with a note on top.

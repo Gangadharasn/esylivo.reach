@@ -36,7 +36,11 @@ const CONTACT_FILTERS = [
 
 const FILTER_SELECT = "rounded-lg border border-slate-200 bg-white py-2 pl-2.5 pr-7 text-sm text-slate-700 hover:border-slate-300";
 
-type Params ={ status?: string; contact?: string; source?: string; q?: string; min?: string };
+type Params = { status?: string; contact?: string; source?: string; q?: string; min?: string; show?: string };
+
+// Jobs rendered at first; "Show more" adds this many again (each card is ~8 KB of page).
+const PAGE_SIZE = 60;
+const MAX_SHOWN = 300;
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Params> }) {
   const user = await requireUser();
@@ -46,6 +50,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const source = (SOURCE_KEYS as readonly string[]).includes(params.source ?? "") ? params.source! : "any";
   const minScore = Math.max(0, Math.min(100, Number(params.min) || 0));
   const query = (params.q ?? "").trim();
+  const shown = Math.min(MAX_SHOWN, Math.max(PAGE_SIZE, Math.round((Number(params.show) || PAGE_SIZE) / PAGE_SIZE) * PAGE_SIZE));
 
   // Jobs already applied to (emailed or applied on the site) never show here; they're on Applications.
   const savedWhere = { saved: true, status: { notIn: ["SENT", "APPLIED"] } };
@@ -63,7 +68,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
             ? { emails: "", phones: "" }
             : {};
 
-  const [posts, toApply, savedCount, skippedCount] = await Promise.all([
+  const [found, toApply, savedCount, skippedCount] = await Promise.all([
     prisma.jobPost.findMany({
     where: {
       userId: user.id,
@@ -74,7 +79,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       ...(query ? { OR: (["content", "authorName", "jobTitle", "company"] as const).map((f) => ({ [f]: { contains: query, mode: "insensitive" as const } })) } : {}),
     },
     orderBy: [{ matchScore: "desc" }, { postedAt: "desc" }],
-    take: 300,
+    // One extra row tells us whether there are more to show.
+    take: shown + 1,
     // Only what the cards show: no recruiter-facing fields, and the description is cut below.
     select: {
       id: true, source: true, url: true, applyUrl: true, company: true, location: true, experience: true, salary: true,
@@ -86,12 +92,14 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     prisma.jobPost.count({ where: { userId: user.id, ...savedWhere } }),
     prisma.jobPost.count({ where: { userId: user.id, status: "SKIPPED" } }),
   ]);
+  const hasMore = found.length > shown;
+  const posts = found.slice(0, shown);
   const counts: Record<string, number> = { new: toApply, saved: savedCount, skipped: skippedCount };
 
   const link = (patch: Partial<Params>) => ({
     pathname: "/jobs",
     query: Object.fromEntries(
-      Object.entries({ status, contact, source, q: query, min: minScore ? String(minScore) : "", ...patch }).filter(([, v]) => v && v !== "any"),
+      Object.entries({ status, contact, source, q: query, min: minScore ? String(minScore) : "", show: "", ...patch }).filter(([, v]) => v && v !== "any"),
     ),
   });
 
@@ -228,9 +236,20 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
             };
           })}
         />
-      <p className="mt-2 text-xs text-slate-400">
-        {posts.length} post{posts.length === 1 ? "" : "s"} shown{posts.length === 300 ? " (first 300)" : ""}.
-      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <p className="text-xs text-slate-400">
+          {posts.length} job{posts.length === 1 ? "" : "s"} shown{hasMore && shown >= MAX_SHOWN ? ` (best ${MAX_SHOWN} matches)` : ""}.
+        </p>
+        {hasMore && shown < MAX_SHOWN ? (
+          <Link
+            href={link({ show: String(shown + PAGE_SIZE) })}
+            scroll={false}
+            className="rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
+          >
+            Show more jobs
+          </Link>
+        ) : null}
+      </div>
     </>
   );
 }
