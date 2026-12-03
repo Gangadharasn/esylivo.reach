@@ -12,6 +12,7 @@ import { requireUser } from "@/lib/auth";
 import { careerStage, jobWhereForStage, STAGE_INFO, type CareerStage } from "@/lib/career";
 import { formatCredits } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
+import { profileCourse } from "@/lib/queries";
 import { affordableResults, autoSearchDue, claimSearch, runSearch } from "@/lib/search";
 
 // The automatic job search runs after the response on page loads; give it time to finish.
@@ -85,7 +86,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       {/* First ask Student / Fresher / Experienced (everyone who hasn't chosen, new or existing). */}
       {!user.careerStageSetAt ? (
-        <StagePicker />
+        <StagePicker course={profileCourse(user)} />
       ) : /* Then, on first login: offer to import a resume or LinkedIn profile, or fill in manually. */
       !user.onboardedAt && !user.headline && !user.skills && user.experience === "[]" ? (
         <ProfileImport variant="modal" />

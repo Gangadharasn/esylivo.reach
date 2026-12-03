@@ -13,19 +13,20 @@ const ICONS: Record<CareerStage, typeof Briefcase> = { STUDENT: GraduationCap, F
 
 // What changes for each choice, in one line.
 const EFFECT: Record<CareerStage, string> = {
-  STUDENT: "Internships, a resume that leads with your education, and emails that say you're a student.",
+  STUDENT: "Internships for your course, a resume that leads with your education, and emails that say you're a student.",
   FRESHER: "Fresher and entry-level jobs, a projects-first resume, and emails that say you can join immediately.",
-  EXPERIENCED: "Jobs that match your skills and years of experience.",
+  EXPERIENCED: "Jobs for your job title, skills and years of experience.",
 };
 
 /**
  * First popup for anyone who hasn't said whether they're a student, a fresher or experienced.
  * One click; it can be changed later in the job search settings.
  */
-export function StagePicker() {
+export function StagePicker({ course: initialCourse = "" }: { /** From an imported resume, when there is one. */ course?: string }) {
   const router = useRouter();
   const [stage, setStage] = useState<CareerStage | null>(null);
   const [availableFrom, setAvailableFrom] = useState("");
+  const [course, setCourse] = useState(initialCourse);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [closed, setClosed] = useState(false);
@@ -35,7 +36,7 @@ export function StagePicker() {
   const save = () =>
     start(async () => {
       if (!stage) return setError("Choose one option.");
-      const r = await setCareerStageAction(stage, availableFrom);
+      const r = await setCareerStageAction(stage, availableFrom, course);
       if ("error" in r && r.error) return setError(r.error);
       setClosed(true);
       router.refresh();
@@ -87,6 +88,16 @@ export function StagePicker() {
               );
             })}
           </div>
+
+          {stage === "STUDENT" || stage === "FRESHER" ? (
+            <label className="mt-4 block">
+              <span className="mb-1.5 block text-sm font-medium text-slate-700">{stage === "STUDENT" ? "Your course" : "Your degree"}</span>
+              <Input value={course} onChange={(e) => setCourse(e.target.value)} placeholder="B.Tech Computer Science" maxLength={150} />
+              <span className="mt-1 block text-xs text-slate-500">
+                {initialCourse ? "From your resume. " : ""}We find {stage === "STUDENT" ? "internships" : "jobs"} for your course, no keywords needed. You can add your own later.
+              </span>
+            </label>
+          ) : null}
 
           {stage === "STUDENT" ? (
             <label className="mt-4 block">

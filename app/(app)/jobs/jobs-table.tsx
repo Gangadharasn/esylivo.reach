@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, Briefcase, Check, ExternalLink, Loader2, Mail, MoreVertical, Phone, Send, SquareArrowOutUpRight, SkipForward, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
+import { Bookmark, Briefcase, Check, ExternalLink, X, Loader2, Mail, MoreVertical, Phone, Send, SquareArrowOutUpRight, SkipForward, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 
@@ -78,6 +78,12 @@ export function JobsTable({ rows, canSend }: { rows: JobRow[]; canSend: boolean 
     window.open(row.applyUrl || row.url, "_blank", "noopener");
     setNotice({ tone: "ok", text: `Opened ${sourceLabel(row.source)} so you can apply there. Marked as applied; use "Mark new" if you didn't.` });
     start(() => markAppliedOnSiteAction(row.id));
+  }
+
+  /** "Not interested": hides the job (it moves to the Skipped tab). */
+  function skip(row: JobRow) {
+    setNotice({ tone: "ok", text: `Hidden "${row.jobTitle || row.company || "job"}". It's in the Skipped tab if you change your mind.` });
+    start(() => setStatusAction([row.id], "SKIPPED"));
   }
 
   function bulk(kind: "send" | "skip" | "restore" | "delete") {
@@ -173,6 +179,7 @@ export function JobsTable({ rows, canSend }: { rows: JobRow[]; canSend: boolean 
             pending={pending}
             onSend={() => sendOne(r)}
             onApplySite={() => applyOnSite(r)}
+            onSkip={() => skip(r)}
           />
         ))}
       </ul>
@@ -189,6 +196,7 @@ function JobCard({
   pending,
   onSend,
   onApplySite,
+  onSkip,
 }: {
   r: JobRow;
   selected: boolean;
@@ -198,6 +206,7 @@ function JobCard({
   pending: boolean;
   onSend: () => void;
   onApplySite: () => void;
+  onSkip: () => void;
 }) {
   const done = r.status === "SENT" || r.status === "APPLIED";
   const canEmail = r.emails.length > 0 && r.status !== "SENT";
@@ -238,8 +247,8 @@ function JobCard({
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <span className={cn("rounded-md px-2 py-1 text-xs font-semibold tabular-nums", scoreTone)} title="How well this job matches your skills">
-            {score}%
+          <span className={cn("whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold tabular-nums", scoreTone)} title="How many of the skills this job asks for you have">
+            {score}% match
           </span>
           <CardMenu r={r} canEmail={canEmail} canApplySite={canApplySite} canSend={canSend} pending={pending} busy={busy} onSend={onSend} onApplySite={onApplySite} />
         </div>
@@ -296,10 +305,40 @@ function JobCard({
             <p className={cn("truncate text-sm font-semibold", r.salary ? "text-slate-900" : "text-slate-400")}>{r.salary || "Salary not disclosed"}</p>
             <p className="truncate text-xs text-slate-500">{r.location || "Location not listed"}</p>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Link href={`/jobs/${r.id}`} className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800">
-              View job
-            </Link>
+          {/* The one thing to do with this job, right on the card: no menu to find. */}
+          <div className="flex shrink-0 items-center gap-1">
+            {!done ? (
+              <button
+                type="button"
+                onClick={onSkip}
+                disabled={pending}
+                title="Not interested: hide this job"
+                aria-label={`Not interested in ${company}`}
+                className="flex size-9 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="size-4" />
+              </button>
+            ) : null}
+            <SaveToggle id={r.id} saved={r.saved} label={company} />
+            {canEmail && canSend ? (
+              <button
+                type="button"
+                onClick={onSend}
+                disabled={pending}
+                title={`Email your tailored resume to ${r.emails[0]}`}
+                className={PRIMARY}
+              >
+                {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Send resume
+              </button>
+            ) : canApplySite ? (
+              <button type="button" onClick={onApplySite} title={`Opens ${sourceLabel(r.source)} so you can apply there`} className={PRIMARY}>
+                Apply on {sourceLabel(r.source)} <ExternalLink className="size-3.5" />
+              </button>
+            ) : (
+              <Link href={`/jobs/${r.id}`} className={PRIMARY}>
+                {done ? "View" : "Apply"}
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -307,7 +346,33 @@ function JobCard({
   );
 }
 
-/** The ⋮ menu on a job card: save, apply on the job site, open the listing, email the recruiter. */
+const PRIMARY =
+  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-ink px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-60";
+
+/** Bookmark on the card: one tap to save a job for later (the Saved tab). */
+function SaveToggle({ id, saved: initial, label }: { id: string; saved: boolean; label: string }) {
+  const [saved, setSaved] = useOptimistic(initial);
+  const [, start] = useTransition();
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        start(async () => {
+          setSaved(!saved);
+          await setSavedAction(id, !saved);
+        })
+      }
+      aria-pressed={saved}
+      title={saved ? "Saved: tap to remove" : "Save for later"}
+      aria-label={saved ? `Remove ${label} from saved` : `Save ${label}`}
+      className="flex size-9 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+    >
+      <Bookmark className={cn("size-4", saved && "fill-current text-brand-600")} />
+    </button>
+  );
+}
+
+/** The ⋮ menu on a job card: apply on the job site, open the listing, email the recruiter. */
 function CardMenu({
   r,
   canEmail,
@@ -328,8 +393,6 @@ function CardMenu({
   onApplySite: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [saved, setSaved] = useOptimistic(r.saved);
-  const [, startSave] = useTransition();
   const ref = useRef<HTMLDivElement>(null);
   const site = sourceLabel(r.source);
   const listing = r.url || r.applyUrl;
@@ -366,19 +429,6 @@ function CardMenu({
       </button>
       {open ? (
         <div role="menu" className="absolute right-0 top-8 z-20 w-56 overflow-hidden rounded-xl bg-white py-1 shadow-lift ring-1 ring-slate-200">
-          <button
-            type="button"
-            role="menuitem"
-            className={item}
-            onClick={pick(() =>
-              startSave(async () => {
-                setSaved(!saved);
-                await setSavedAction(r.id, !saved);
-              }),
-            )}
-          >
-            <Bookmark className={cn("size-4 text-slate-400", saved && "fill-current text-brand-600")} /> {saved ? "Saved (click to remove)" : "Save job"}
-          </button>
           {canApplySite ? (
             <button type="button" role="menuitem" className={item} onClick={pick(onApplySite)}>
               <ExternalLink className="size-4 text-slate-400" /> Apply on {site}

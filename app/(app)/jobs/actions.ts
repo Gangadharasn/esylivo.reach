@@ -5,6 +5,7 @@ import { after } from "next/server";
 
 import { requireUser } from "@/lib/auth";
 import { CAREER_STAGES } from "@/lib/career";
+import { toProfile } from "@/lib/profile";
 import { composeEmail, sendApplication, sentToday } from "@/lib/outreach";
 
 // Applications sent side by side by "Send tailored resumes".
@@ -45,18 +46,34 @@ async function startSearch(userId: string) {
   return { started: true };
 }
 
-/** The "Student / Fresher / Experienced" popup: saves the choice so it isn't asked again. */
-export async function setCareerStageAction(stage: string, availableFrom = "") {
+/**
+ * The "Student / Fresher / Experienced" popup: saves the choice so it isn't asked again.
+ * Students and freshers also give their course, which becomes (or updates) their latest
+ * education entry; searches use it when they haven't typed keywords.
+ */
+export async function setCareerStageAction(stage: string, availableFrom = "", course = "") {
   const user = await requireUser();
   if (!(CAREER_STAGES as readonly string[]).includes(stage)) return { error: "Choose one option." };
+  const early = stage === "STUDENT" || stage === "FRESHER";
+  const degree = course.trim().slice(0, 150);
+  if (early && !degree) return { error: "Enter your course, like “B.Tech Computer Science”." };
+  let education = user.education;
+  if (early) {
+    const list = toProfile(user).education;
+    education = JSON.stringify(list.length ? [{ ...list[0], degree }, ...list.slice(1)] : [{ degree, school: "", year: "", score: "" }]);
+  }
   await prisma.user.update({
     where: { id: user.id },
     data: {
       careerStage: stage,
       careerStageSetAt: new Date(),
       availableFrom: stage === "STUDENT" ? availableFrom.trim().slice(0, 40) : user.availableFrom,
+      education,
     },
   });
+  // Never searched yet: start now, from the course or profile, so jobs arrive without a settings form.
+  // If it can't start (no keywords yet, no credit), the Jobs page explains what to add.
+  if (!user.lastSearchAt) await startSearch(user.id).catch(() => null);
   revalidatePath("/", "layout");
   return { ok: true as const };
 }
