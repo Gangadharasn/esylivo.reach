@@ -4,6 +4,7 @@
 //   Indeed    https://apify.com/misceres/indeed-scraper (country IN)
 //   Foundit   https://apify.com/themineworks/foundit-jobs-scraper
 import { extractEmails, extractJobTitle, extractPhones } from "@/lib/extract";
+import { jobLevel } from "@/lib/career";
 import { matchJob } from "@/lib/skills";
 
 // Overridable so tests can point at a local stand-in for the Apify API.
@@ -70,6 +71,9 @@ export type ParsedPost = {
   phones: string;
   matchedSkills: string;
   matchScore: number;
+  /** Fewest years of experience asked for; null when the listing doesn't say. */
+  minYears: number | null;
+  internship: boolean;
 };
 
 type Draft = Partial<ParsedPost> & Pick<ParsedPost, "source" | "externalId" | "content">;
@@ -96,6 +100,7 @@ export function finishPost(d: Draft, profileSkills: string[], matchText = d.cont
     phones: extractPhones(d.content).join(","),
     matchedSkills: matched.join(","),
     matchScore: score,
+    ...jobLevel({ jobTitle: d.jobTitle || extractJobTitle(d.content), experience: d.experience ?? "", content: d.content, internship: d.internship }),
   };
 }
 

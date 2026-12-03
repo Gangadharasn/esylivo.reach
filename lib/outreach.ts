@@ -4,6 +4,7 @@ import nodemailer from "nodemailer";
 
 import { isAdmin } from "@/lib/admin";
 import { aiEmail, aiEnabled, aiSummary } from "@/lib/ai";
+import { jobWhereForStage } from "@/lib/career";
 import { decrypt } from "@/lib/crypto";
 import { sendEmail } from "@/lib/email";
 import { GmailError, sendWithGmail, type MailInput } from "@/lib/google";
@@ -235,6 +236,8 @@ export async function autoSend(user: User, postIds?: string[]) {
   const posts = await prisma.jobPost.findMany({
     where: {
       userId: user.id,
+      // Never auto-apply to jobs that don't suit the user's stage.
+      AND: [jobWhereForStage(user.careerStage)],
       status: "NEW",
       emails: { not: "" },
       matchScore: { gte: user.minMatch },

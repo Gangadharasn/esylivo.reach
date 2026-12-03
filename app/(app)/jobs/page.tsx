@@ -5,6 +5,7 @@ import Link from "next/link";
 import { SearchStatus } from "@/components/search-status";
 import { Input, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { jobWhereForStage } from "@/lib/career";
 import { companyInfo } from "@/lib/company";
 import { smtpReady } from "@/lib/outreach";
 import { prisma } from "@/lib/prisma";
@@ -55,6 +56,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   // Jobs already applied to (emailed or applied on the site) never show here; they're on Applications.
   const savedWhere = { saved: true, status: { notIn: ["SENT", "APPLIED"] } };
   const statusWhere = status === "skipped" ? { status: "SKIPPED" } : status === "saved" ? savedWhere : { status: { in: ["NEW", "FAILED"] } };
+  // Students and freshers don't see jobs asking for too much experience; experienced users don't see internships.
+  const stageWhere = jobWhereForStage(user.careerStage);
   const hasEmail = { emails: { not: "" } };
   const hasPhone = { phones: { not: "" } };
   const contactWhere =
@@ -72,6 +75,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     prisma.jobPost.findMany({
     where: {
       userId: user.id,
+      AND: [stageWhere],
       ...statusWhere,
       ...contactWhere,
       ...(source !== "any" ? { source } : {}),
@@ -88,9 +92,9 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       jobTitle: true, emails: true, phones: true, matchedSkills: true, matchScore: true, status: true, saved: true,
     },
     }),
-    prisma.jobPost.count({ where: { userId: user.id, status: { in: ["NEW", "FAILED"] } } }),
-    prisma.jobPost.count({ where: { userId: user.id, ...savedWhere } }),
-    prisma.jobPost.count({ where: { userId: user.id, status: "SKIPPED" } }),
+    prisma.jobPost.count({ where: { userId: user.id, AND: [stageWhere], status: { in: ["NEW", "FAILED"] } } }),
+    prisma.jobPost.count({ where: { userId: user.id, AND: [stageWhere], ...savedWhere } }),
+    prisma.jobPost.count({ where: { userId: user.id, AND: [stageWhere], status: "SKIPPED" } }),
   ]);
   const hasMore = found.length > shown;
   const posts = found.slice(0, shown);

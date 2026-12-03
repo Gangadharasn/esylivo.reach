@@ -101,3 +101,21 @@ describe("resume summary per stage", () => {
     );
   });
 });
+
+describe("job level and stage filters", () => {
+  it("stores years asked for and whether it's an internship", async () => {
+    const { jobLevel } = await import("@/lib/career");
+    expect(jobLevel({ jobTitle: "Senior React Developer", experience: "4-7 Yrs", content: "" })).toEqual({ minYears: 4, internship: false });
+    expect(jobLevel({ jobTitle: "React Intern", experience: "", content: "Paid internship" })).toEqual({ minYears: null, internship: true });
+    expect(jobLevel({ jobTitle: "International Sales Manager", experience: "", content: "" }).internship).toBe(false);
+    expect(jobLevel({ jobTitle: "Data Analytics", experience: "", content: "", internship: true }).internship).toBe(true);
+  });
+
+  it("builds the right filter per stage", async () => {
+    const { jobWhereForStage } = await import("@/lib/career");
+    expect(JSON.stringify(jobWhereForStage("STUDENT"))).toContain('"lte":0');
+    expect(JSON.stringify(jobWhereForStage("FRESHER"))).toContain('"lte":1');
+    expect(JSON.stringify(jobWhereForStage("EXPERIENCED"))).toContain('"internship":false');
+    expect(JSON.stringify(jobWhereForStage(undefined))).toContain('"internship":false');
+  });
+});

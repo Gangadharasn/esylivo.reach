@@ -159,6 +159,10 @@ model JobPost {
   phones         String        @default("")
   matchedSkills  String        @default("")
   matchScore     Int           @default(0)
+  // Fewest years of experience the listing asks for (null = it doesn't say), and whether it's
+  // an internship. The Jobs list filters on these by the user's stage (lib/career.ts).
+  minYears       Int?
+  internship     Boolean?
   // NEW · SENT (emailed) · APPLIED (on the job site) · SKIPPED · FAILED
   status         String        @default("NEW")
   // Bookmarked by the user (the "Saved" tab).
