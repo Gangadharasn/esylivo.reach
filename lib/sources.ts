@@ -291,6 +291,7 @@ export const SOURCES: Record<SourceKey, Source> = {
               authorName: company,
               authorHeadline: [location, isInternship ? "Internship" : experience].filter(Boolean).join(" · "),
               authorAvatar: str(raw.employerLogoUrl),
+              internship: isInternship,
               company,
               location,
               experience,

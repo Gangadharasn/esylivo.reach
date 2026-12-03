@@ -47,6 +47,30 @@ export function minYearsRequired(experience: string, content = ""): number | nul
   return phrase ? Number(phrase[1]) : null;
 }
 
+// "Intern", "Internship", "Summer Intern"; not "International" or "Internal".
+const INTERNSHIP_TITLE = /\b(intern|interns|internship|internships)\b/i;
+
+/** What's stored on each job so lists can filter by stage: years asked for, and internship or not. */
+export function jobLevel(post: { jobTitle: string; experience: string; content: string; internship?: boolean }) {
+  return {
+    minYears: minYearsRequired(post.experience, post.content),
+    internship: post.internship ?? INTERNSHIP_TITLE.test(post.jobTitle),
+  };
+}
+
+/**
+ * Prisma filter for the jobs a stage should see (combine with AND):
+ * students hide jobs asking 1+ years, freshers 2+ years, experienced users hide internships.
+ * A job saved before these fields existed has neither, and counts as "doesn't say".
+ */
+export function jobWhereForStage(stage: string | null | undefined) {
+  const s = careerStage(stage);
+  if (s === "EXPERIENCED") {
+    return { OR: [{ internship: { isSet: false } }, { internship: null }, { internship: false }] };
+  }
+  return { OR: [{ minYears: { isSet: false } }, { minYears: null }, { minYears: { lte: MAX_YEARS[s] ?? 0 } }] };
+}
+
 /** Most years a listing may ask for and still be shown, per stage (null = no limit). */
 const MAX_YEARS: Record<CareerStage, number | null> = { STUDENT: 0, FRESHER: 1, EXPERIENCED: null };
 

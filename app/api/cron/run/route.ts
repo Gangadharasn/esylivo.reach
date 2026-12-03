@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { prisma } from "@/lib/prisma";
-import { autoSearchDue, claimSearch, runSearch } from "@/lib/search";
+import { autoSearchDue, claimSearch, fillJobLevels, runSearch } from "@/lib/search";
 import { pruneCache } from "@/lib/search-cache";
 
 export const maxDuration = 300;
@@ -26,5 +26,7 @@ export async function GET(request: NextRequest) {
   const claimed = (await Promise.all(batch.map(async (u) => ((await claimSearch(u.id)) ? u.id : null)))).filter((id): id is string => Boolean(id));
   await Promise.allSettled(claimed.map((id) => runSearch(id)));
   const pruned = await pruneCache().catch(() => 0);
-  return NextResponse.json({ ok: true, due: due.length, ran: claimed.length, left: Math.max(0, due.length - batch.length), pruned });
+  // Older jobs get their experience / internship facts, so the stage filters apply to them too.
+  const levelled = await fillJobLevels().catch(() => 0);
+  return NextResponse.json({ ok: true, due: due.length, ran: claimed.length, left: Math.max(0, due.length - batch.length), pruned, levelled });
 }

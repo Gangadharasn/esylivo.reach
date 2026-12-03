@@ -9,7 +9,7 @@ import { ProfileImport } from "@/components/profile-import";
 import { StagePicker } from "@/components/stage-picker";
 import { isAdmin } from "@/lib/admin";
 import { requireUser } from "@/lib/auth";
-import { careerStage, STAGE_INFO, type CareerStage } from "@/lib/career";
+import { careerStage, jobWhereForStage, STAGE_INFO, type CareerStage } from "@/lib/career";
 import { formatCredits } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { affordableResults, autoSearchDue, claimSearch, runSearch } from "@/lib/search";
@@ -22,7 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Logged-in visits keep results fresh: search in the background when the last one is old.
   if (autoSearchDue(user) && (await claimSearch(user.id))) after(() => runSearch(user.id));
   // Same jobs as the "To apply" tab on /jobs, so the badge matches the list.
-  const newCount = await prisma.jobPost.count({ where: { userId: user.id, status: { in: ["NEW", "FAILED"] } } });
+  const newCount = await prisma.jobPost.count({ where: { userId: user.id, AND: [jobWhereForStage(user.careerStage)], status: { in: ["NEW", "FAILED"] } } });
   const credits = formatCredits(user.creditMicros);
   const lowCredit = !affordableResults(user);
   const isPro = user.plan === "PRO";

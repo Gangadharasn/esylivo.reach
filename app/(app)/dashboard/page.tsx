@@ -7,6 +7,7 @@ import { CompanyLogo } from "@/components/company-logo";
 import { SearchStatus } from "@/components/search-status";
 import { ButtonLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { jobWhereForStage } from "@/lib/career";
 import { companyInfo } from "@/lib/company";
 import { sentToday, smtpReady } from "@/lib/outreach";
 import { prisma } from "@/lib/prisma";
@@ -20,14 +21,16 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function Dashboard() {
   const user = await requireUser();
   const weekAgo = new Date(Date.now() - 7 * 86_400_000);
+  // Only jobs that suit the user's stage (see lib/career.ts).
+  const fits = jobWhereForStage(user.careerStage);
   const [total, withEmail, strong, sentWeek, todayCount, topNew, recent] = await Promise.all([
-    prisma.jobPost.count({ where: { userId: user.id } }),
-    prisma.jobPost.count({ where: { userId: user.id, emails: { not: "" } } }),
-    prisma.jobPost.count({ where: { userId: user.id, status: "NEW", matchScore: { gte: 70 } } }),
+    prisma.jobPost.count({ where: { userId: user.id, AND: [fits] } }),
+    prisma.jobPost.count({ where: { userId: user.id, AND: [fits], emails: { not: "" } } }),
+    prisma.jobPost.count({ where: { userId: user.id, AND: [fits], status: "NEW", matchScore: { gte: 70 } } }),
     prisma.application.count({ where: { userId: user.id, status: "SENT", createdAt: { gte: weekAgo } } }),
     sentToday(user.id),
     prisma.jobPost.findMany({
-      where: { userId: user.id, status: "NEW" },
+      where: { userId: user.id, AND: [fits], status: "NEW" },
       orderBy: [{ matchScore: "desc" }, { postedAt: "desc" }],
       take: 6,
     }),

@@ -2,7 +2,7 @@ import "server-only";
 
 import type { ParsedPost } from "@/lib/apify";
 import { apifyConfigured } from "@/lib/apify-tokens";
-import { careerStage, fitsStage } from "@/lib/career";
+import { jobLevel } from "@/lib/career";
 import { chargeSearch } from "@/lib/credits";
 import { autoSend } from "@/lib/outreach";
 import { prisma } from "@/lib/prisma";
@@ -122,7 +122,6 @@ export async function runSearch(userId: string) {
     // All job sites at once; one site failing doesn't lose the others' results.
     const prefs = { keywords, location: user.jobLocation, postedLimit: user.postedLimit, perKeyword, jobsOnly: user.jobsOnly, stage: user.careerStage };
     const skills = splitList(user.skills);
-    const stage = careerStage(user.careerStage);
     // Each site's jobs are saved the moment that site finishes, so they show up on the
     // Jobs page while slower sites are still running, and are kept even if a slow site
     // makes the whole run time out. Saves run one after another (never overlapping).
@@ -141,8 +140,9 @@ export async function runSearch(userId: string) {
         const ok = runs.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
         if (!ok.length) throw (runs[0] as PromiseRejectedResult).reason;
         const items = ok.flatMap((r) => r.items);
-        // Students and freshers don't see jobs asking for clearly more experience than they have.
-        const posts = SOURCES[key].parse(items, skills).filter((p) => fitsStage(p, stage));
+        // Everything is kept; lists hide what doesn't suit the user's stage (lib/career.ts), so
+        // switching between student, fresher and experienced shows the right jobs straight away.
+        const posts = SOURCES[key].parse(items, skills);
         await saveNow(posts);
         return {
           posts,
@@ -245,4 +245,18 @@ export async function rescorePosts(userId: string, skills: string[]) {
     return score === p.matchScore && matchedSkills === p.matchedSkills ? [] : [{ id: p.id, matchScore: score, matchedSkills }];
   });
   await inBatches(changed, 20, ({ id, ...data }) => prisma.jobPost.update({ where: { id }, data }));
+}
+
+/**
+ * Fills in "years asked for" and "internship" on jobs saved before those fields existed, so the
+ * stage filters work on them too. Run by the cron; cheap when there is nothing left to do.
+ */
+export async function fillJobLevels(limit = 2000) {
+  const posts = await prisma.jobPost.findMany({
+    where: { OR: [{ minYears: { isSet: false } }, { internship: { isSet: false } }] },
+    select: { id: true, jobTitle: true, experience: true, content: true },
+    take: limit,
+  });
+  await inBatches(posts, 20, (p) => prisma.jobPost.update({ where: { id: p.id }, data: jobLevel(p) }));
+  return posts.length;
 }
