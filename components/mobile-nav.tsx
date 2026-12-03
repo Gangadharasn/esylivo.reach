@@ -79,9 +79,7 @@ export function UserMenu({ name, email, plan }: { name: string; email: string; p
         aria-expanded={open}
         className="flex items-center gap-2.5 rounded-full p-0.5 transition-colors hover:bg-slate-100 md:rounded-xl md:py-1 md:pl-1 md:pr-2"
       >
-        <span className="rounded-full ring-2 ring-brand-100">
-          <Avatar name={name} size={34} />
-        </span>
+        <Avatar name={name} size={34} />
         <span className="hidden min-w-0 text-left md:block">
           <span className="block max-w-36 truncate text-sm font-semibold leading-tight text-slate-900">{name}</span>
           <span className="block text-xs leading-tight text-slate-500">{plan}</span>

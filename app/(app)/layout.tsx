@@ -1,4 +1,4 @@
-import { ArrowRight, Coins, FlaskConical, Wallet } from "lucide-react";
+import { Coins, FlaskConical, Wallet } from "lucide-react";
 import Link from "next/link";
 import { after } from "next/server";
 
@@ -37,7 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="flex-1 overflow-y-auto px-3 pb-4 pt-2">
           <NavLinks newCount={newCount} admin={isAdmin(user)} />
         </div>
-        <AddCreditCard />
+        <WalletCard credits={credits} low={lowCredit} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -86,22 +86,28 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   );
 }
 
-/** Wallet top-up prompt at the bottom of the sidebar; the one place the app asks people to pay. */
-function AddCreditCard() {
+/**
+ * Compact wallet at the bottom of the sidebar: balance and a top-up button. Kept small so the
+ * whole menu fits without scrolling; "Low credit" shows only when a search can't run.
+ */
+function WalletCard({ credits, low }: { credits: string; low: boolean }) {
   return (
     <div className="p-3">
-      <Link href="/billing#add-credit" className="group relative block overflow-hidden rounded-2xl bg-ink p-4 text-white">
-        <div className="pointer-events-none absolute -right-10 -top-12 size-36 rounded-full bg-brand-500/50 blur-2xl transition-transform group-hover:scale-110" />
-        <div className="relative">
-          <span className="inline-flex items-center gap-1 rounded-full bg-brand-500/20 px-2 py-0.5 text-[11px] font-semibold text-brand-300 ring-1 ring-brand-400/30">
-            <Wallet className="size-3" /> Wallet
+      <Link href="/billing#add-credit" className="group block rounded-xl bg-white px-3 py-2.5 ring-1 ring-slate-200 transition-colors hover:ring-slate-300">
+        <span className="flex items-center justify-between gap-2">
+          <span>
+            <span className="flex items-center gap-1 text-[11px] text-slate-500">
+              <Wallet className="size-3" /> Wallet
+            </span>
+            <span className="block text-lg font-bold leading-tight tracking-tight text-slate-900">{credits}</span>
           </span>
-          <p className="mt-2.5 font-semibold leading-snug">Keep the job search running</p>
-          <p className="mt-1 text-xs leading-relaxed text-white/60">Add credit from $10, pay once. It never expires and only searches use it.</p>
-          <span className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-brand-600 py-2 text-sm font-semibold transition-colors group-hover:bg-brand-500">
-            Add credit <ArrowRight className="size-4" />
-          </span>
-        </div>
+          {low ? (
+            <span className="whitespace-nowrap rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700 ring-1 ring-brand-200">Low credit</span>
+          ) : null}
+        </span>
+        <span className="mt-2 flex items-center justify-center rounded-lg bg-brand-600 py-1.5 text-sm font-semibold text-white transition-colors group-hover:bg-brand-500">
+          Add credit
+        </span>
       </Link>
     </div>
   );

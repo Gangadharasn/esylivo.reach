@@ -47,8 +47,9 @@ export function Avatar({ name, src, size = 36 }: { name: string; src?: string; s
     <img src={src} alt="" width={size} height={size} className="shrink-0 rounded-full bg-slate-100 object-cover" style={{ width: size, height: size }} referrerPolicy="no-referrer" />
   ) : (
     <span
-      className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-amber-100 text-xs font-semibold text-brand-700"
-      style={{ width: size, height: size }}
+      // Solid dark circle with white initials: readable at any size (the pale orange one wasn't).
+      className="flex shrink-0 items-center justify-center rounded-full bg-ink font-semibold text-white"
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
     >
       {initials || "?"}
     </span>
