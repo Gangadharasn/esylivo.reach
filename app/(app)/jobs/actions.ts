@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 
 import { requireUser } from "@/lib/auth";
+import { CAREER_STAGES } from "@/lib/career";
 import { composeEmail, sendApplication, sentToday } from "@/lib/outreach";
 
 // Applications sent side by side by "Send tailored resumes".
@@ -44,6 +45,22 @@ async function startSearch(userId: string) {
   return { started: true };
 }
 
+/** The "Student / Fresher / Experienced" popup: saves the choice so it isn't asked again. */
+export async function setCareerStageAction(stage: string, availableFrom = "") {
+  const user = await requireUser();
+  if (!(CAREER_STAGES as readonly string[]).includes(stage)) return { error: "Choose one option." };
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      careerStage: stage,
+      careerStageSetAt: new Date(),
+      availableFrom: stage === "STUDENT" ? availableFrom.trim().slice(0, 40) : user.availableFrom,
+    },
+  });
+  revalidatePath("/", "layout");
+  return { ok: true as const };
+}
+
 export async function searchNowAction() {
   const user = await requireUser();
   return startSearch(user.id);
@@ -58,7 +75,7 @@ export async function savePreferencesAction(_: PreferencesState, formData: FormD
   const { jobKeywords, ...rest } = parsed.data;
   await prisma.user.update({
     where: { id: user.id },
-    data: { ...rest, jobKeywords: jobKeywords.join("\n"), jobSources: sources.join(",") },
+    data: { ...rest, jobKeywords: jobKeywords.join("\n"), jobSources: sources.join(","), careerStageSetAt: user.careerStageSetAt ?? new Date() },
   });
   // Show the saved values everywhere, even if the search can't start (the form resets to them).
   refresh();

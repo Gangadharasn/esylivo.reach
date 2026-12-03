@@ -1,4 +1,4 @@
-import { Coins, FlaskConical, Wallet } from "lucide-react";
+import { Briefcase, Coins, FlaskConical, GraduationCap, Sparkles, Wallet } from "lucide-react";
 import Link from "next/link";
 import { after } from "next/server";
 
@@ -6,8 +6,10 @@ import { Logo } from "@/components/logo";
 import { BottomNav, UserMenu } from "@/components/mobile-nav";
 import { NavLinks } from "@/components/nav-links";
 import { ProfileImport } from "@/components/profile-import";
+import { StagePicker } from "@/components/stage-picker";
 import { isAdmin } from "@/lib/admin";
 import { requireUser } from "@/lib/auth";
+import { careerStage, STAGE_INFO, type CareerStage } from "@/lib/career";
 import { formatCredits } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { affordableResults, autoSearchDue, claimSearch, runSearch } from "@/lib/search";
@@ -50,6 +52,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             Welcome back, <span className="font-semibold text-slate-900">{user.name.split(" ")[0]}</span>
           </p>
           <div className="flex items-center gap-2 sm:gap-3">
+            <StageBadge stage={careerStage(user.careerStage)} />
             <Link
               href="/billing"
               title={lowCredit ? "Low on credit: top up to keep searching" : "Search credit left"}
@@ -80,9 +83,35 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       <BottomNav newCount={newCount} />
 
-      {/* First login: offer to import a resume or LinkedIn profile, or fill in manually. */}
-      {!user.onboardedAt && !user.headline && !user.skills && user.experience === "[]" ? <ProfileImport variant="modal" /> : null}
+      {/* First ask Student / Fresher / Experienced (everyone who hasn't chosen, new or existing). */}
+      {!user.careerStageSetAt ? (
+        <StagePicker />
+      ) : /* Then, on first login: offer to import a resume or LinkedIn profile, or fill in manually. */
+      !user.onboardedAt && !user.headline && !user.skills && user.experience === "[]" ? (
+        <ProfileImport variant="modal" />
+      ) : null}
     </div>
+  );
+}
+
+const STAGE_BADGE: Record<CareerStage, { icon: typeof Briefcase; className: string }> = {
+  STUDENT: { icon: GraduationCap, className: "bg-violet-100 text-violet-800 ring-violet-300 hover:bg-violet-200" },
+  FRESHER: { icon: Sparkles, className: "bg-emerald-100 text-emerald-800 ring-emerald-300 hover:bg-emerald-200" },
+  EXPERIENCED: { icon: Briefcase, className: "bg-sky-100 text-sky-800 ring-sky-300 hover:bg-sky-200" },
+};
+
+/** Who the app is set up for (Student · Fresher · Experienced), always visible; click to change it. */
+function StageBadge({ stage }: { stage: CareerStage }) {
+  const { icon: Icon, className } = STAGE_BADGE[stage];
+  return (
+    <Link
+      href="/settings#search"
+      title={`${STAGE_INFO[stage].label} mode: ${STAGE_INFO[stage].hint} Click to change.`}
+      className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-bold ring-1 transition-colors sm:px-3 sm:text-sm ${className}`}
+    >
+      <Icon className="size-4" />
+      {STAGE_INFO[stage].label}
+    </Link>
   );
 }
 
