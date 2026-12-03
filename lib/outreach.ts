@@ -91,6 +91,12 @@ export function emailContext(user: User, post: Pick<Post, "authorName" | "jobTit
     currentCtc: profile.currentCtc,
     expectedCtc: profile.expectedCtc,
     noticePeriod: profile.noticePeriod,
+    // Students and freshers: course, college, latest internship and availability.
+    careerStage: profile.careerStage,
+    study: latestStudy(profile),
+    gradYear: profile.education[0]?.year ?? "",
+    internship: profile.experience[0] ? [profile.experience[0].role, profile.experience[0].company].filter(Boolean).join(" at ") : "",
+    availableFrom: profile.availableFrom,
     myName: profile.name,
     myHeadline: profile.headline,
     myPhone: profile.phone,
@@ -98,6 +104,12 @@ export function emailContext(user: User, post: Pick<Post, "authorName" | "jobTit
     myLinkedin: profile.linkedin,
     mySkills: profile.skills,
   };
+}
+
+/** "B.Tech Computer Science at XYZ College" from the first (latest) education entry. */
+function latestStudy(p: Profile) {
+  const ed = p.education[0];
+  return ed ? [ed.degree, ed.school].filter(Boolean).join(" at ") : "";
 }
 
 export function draftEmail(user: User, post: Pick<Post, "authorName" | "jobTitle" | "matchedSkills" | "company" | "source" | "location" | "experience">) {
@@ -166,13 +178,16 @@ export async function sendApplication(
   if (recent) return { ok: false, error: `You already emailed ${to} in the last ${RECONTACT_DAYS} days.` };
 
   // A body typed in the composer is sent as is; otherwise it's written from the job description.
+  // The email and the tailored resume (each may wait on AI) are prepared at the same time.
+  const resume = buildResume(user, post);
+  resume.catch(() => {}); // handled below; avoids an unhandled rejection while the email is written
   const draft = opts.body?.trim() ? null : await composeEmail(user, post);
   const subject = opts.subject?.trim() || draft?.subject || draftEmail(user, post).subject;
   const body = opts.body?.trim() || draft!.body;
 
   try {
     // The resume tailored to this job description goes with every application.
-    const { pdf, fileName } = await buildResume(user, post);
+    const { pdf, fileName } = await resume;
     const attachments = [{ filename: fileName, content: pdf, contentType: "application/pdf" }];
     if (test) {
       // Exactly what the recruiter would get, but delivered to the admin, with a note on top.

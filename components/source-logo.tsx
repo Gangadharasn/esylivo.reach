@@ -7,6 +7,7 @@ const MARKS: Record<string, { bg: string; glyph: string; label: string }> = {
   NAUKRI: { bg: "#275DF5", glyph: "N", label: "Naukri" },
   INDEED: { bg: "#2557A7", glyph: "i", label: "Indeed" },
   FOUNDIT: { bg: "#6E2ADB", glyph: "f", label: "Foundit" },
+  INTERNSHALA: { bg: "#008BDC", glyph: "IS", label: "Internshala" },
 };
 
 export function SourceLogo({ source, size = 18, withLabel = false, className }: { source: string; size?: number; withLabel?: boolean; className?: string }) {

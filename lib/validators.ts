@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { POSTED_LIMITS } from "@/lib/apify";
+import { CAREER_STAGES } from "@/lib/career";
 
 export const registerSchema = z.object({
   name: z.string().trim().min(1, "Enter your name").max(100),
@@ -19,6 +20,8 @@ export const preferencesSchema = z.object({
   postsPerQuery: z.coerce.number().int().min(5, "At least 5").max(50, "At most 50"),
   jobsOnly: z.literal("on").optional().transform(Boolean),
   autoSearch: z.literal("on").optional().transform(Boolean),
+  careerStage: z.enum(CAREER_STAGES).default("EXPERIENCED"),
+  availableFrom: z.string().trim().max(40).default(""),
 });
 
 const text = (max: number) => z.string().trim().max(max).default("");

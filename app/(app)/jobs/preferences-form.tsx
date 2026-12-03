@@ -6,6 +6,7 @@ import { useActionState, useEffect, useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Input, Select, Textarea } from "@/components/ui";
 import { POSTED_LABELS, POSTED_LIMITS } from "@/lib/apify";
+import { CAREER_STAGES, careerStage, STAGE_INFO } from "@/lib/career";
 import { SOURCE_KEYS, SOURCES } from "@/lib/sources";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,8 @@ export type Prefs = {
   postsPerQuery: number;
   jobsOnly: boolean;
   autoSearch: boolean;
+  careerStage: string;
+  availableFrom: string;
   jobSources: string[];
   costEstimate: string;
   credits: string;
@@ -94,8 +97,41 @@ function PrefsFields({
   narrow?: boolean;
 }) {
   const e = state?.errors ?? {};
+  const [stage, setStage] = useState(careerStage(p.careerStage));
   return (
     <form action={action} className={className}>
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium text-slate-700">I am a</legend>
+        <div className={cn("grid gap-2", narrow ? "grid-cols-3" : "grid-cols-3 sm:max-w-xl")}>
+          {CAREER_STAGES.map((key) => (
+            <label
+              key={key}
+              title={STAGE_INFO[key].hint}
+              className="flex cursor-pointer flex-col rounded-lg px-3 py-2 ring-1 ring-slate-200 has-[:checked]:bg-brand-50 has-[:checked]:ring-brand-300"
+            >
+              <span className="flex items-center gap-2 text-sm font-medium text-slate-900">
+                <input type="radio" name="careerStage" value={key} checked={stage === key} onChange={() => setStage(key)} className="size-4" />
+                {STAGE_INFO[key].label}
+              </span>
+              <span className="mt-0.5 text-xs leading-snug text-slate-500 max-sm:hidden">{STAGE_INFO[key].hint}</span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-1.5 text-xs text-slate-500">
+          {stage === "STUDENT"
+            ? "We search for internships and hide jobs that ask for work experience. Tip: tick Internshala below."
+            : stage === "FRESHER"
+              ? "We search for fresher and entry-level jobs and hide ones asking for 2+ years. Tip: tick Internshala below."
+              : "We search for jobs that match your skills and experience."}
+        </p>
+      </fieldset>
+      {stage === "STUDENT" ? (
+        <Field label="Available for an internship from (optional)" htmlFor="availableFrom" hint="Shown to recruiters, e.g. “May 2027” or “Immediately”.">
+          <Input id="availableFrom" name="availableFrom" defaultValue={p.availableFrom} placeholder="May 2027" />
+        </Field>
+      ) : (
+        <input type="hidden" name="availableFrom" value={p.availableFrom} />
+      )}
       <Field
         label="Job keywords"
         htmlFor="jobKeywords"

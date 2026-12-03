@@ -60,22 +60,52 @@ export type EmailContext = {
   currentCtc?: string;
   expectedCtc?: string;
   noticePeriod?: string;
+  /** STUDENT · FRESHER · EXPERIENCED; missing means EXPERIENCED. */
+  careerStage?: string;
+  /** Latest course, e.g. "B.Tech Computer Science at XYZ College". */
+  study?: string;
+  gradYear?: string;
+  /** Latest role, e.g. "Web Developer Intern at ABC". */
+  internship?: string;
+  availableFrom?: string;
 };
 
 /**
- * The point-wise summary for recruiters: role and experience, the skills this job asks for
- * (then the user's other top skills), CTC, notice period and location. Empty lines are left out.
+ * The point-wise summary for recruiters. Empty lines are left out.
+ * - Experienced: role and experience, skills, CTC, notice period and location.
+ * - Student: "Student, <degree> at <college>", experience, internship availability, skills, location.
+ * - Fresher: "Fresher, <degree> at <college> (<year>)", experience, joins immediately, skills, location.
+ * Students and freshers never get CTC or notice period lines.
  */
 export function profilePoints(ctx: EmailContext) {
   const skills = [...new Set([...ctx.matchedSkills, ...ctx.mySkills])].slice(0, 6);
-  const points: [string, string | undefined][] = [
-    ["Experience", ctx.myYears ? `${ctx.myYears}+ years${ctx.myHeadline ? ` as ${ctx.myHeadline}` : ""}` : ctx.myHeadline],
-    ["Key skills", skills.join(", ")],
-    ["Current CTC", ctx.currentCtc],
-    ["Expected CTC", ctx.expectedCtc],
-    ["Notice period", ctx.noticePeriod],
-    ["Current location", ctx.myLocation],
-  ];
+  const stage = ctx.careerStage ?? "EXPERIENCED";
+  const years = ctx.myYears ? `${ctx.myYears}+ year${ctx.myYears === 1 ? "" : "s"}` : "";
+  const points: [string, string | undefined][] =
+    stage === "EXPERIENCED"
+      ? [
+          ["Experience", ctx.myYears ? `${years}${ctx.myHeadline ? ` as ${ctx.myHeadline}` : ""}` : ctx.myHeadline],
+          ["Key skills", skills.join(", ")],
+          ["Current CTC", ctx.currentCtc],
+          ["Expected CTC", ctx.expectedCtc],
+          ["Notice period", ctx.noticePeriod],
+          ["Current location", ctx.myLocation],
+        ]
+      : [
+          [
+            "About me",
+            stage === "STUDENT"
+              ? `I'm a student${ctx.study ? `, ${ctx.study}` : ""}`
+              : `Fresher${ctx.study ? `, ${ctx.study}${ctx.gradYear ? ` (${ctx.gradYear})` : ""}` : ""}`,
+          ],
+          ["Experience", years ? `${years}${ctx.internship ? `, including ${ctx.internship}` : ""}` : ctx.internship],
+          [
+            "Availability",
+            stage === "STUDENT" ? `Available for an internship${ctx.availableFrom ? ` from ${ctx.availableFrom}` : ""}` : "Can join immediately",
+          ],
+          ["Key skills", skills.join(", ")],
+          ["Current location", ctx.myLocation],
+        ];
   return points
     .filter(([, v]) => v?.trim())
     .map(([label, v]) => `• ${label}: ${v!.trim()}`)

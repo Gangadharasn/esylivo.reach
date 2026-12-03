@@ -2,6 +2,7 @@ import "server-only";
 
 import type { ParsedPost } from "@/lib/apify";
 import { apifyConfigured } from "@/lib/apify-tokens";
+import { careerStage, fitsStage } from "@/lib/career";
 import { chargeSearch } from "@/lib/credits";
 import { autoSend } from "@/lib/outreach";
 import { prisma } from "@/lib/prisma";
@@ -119,8 +120,9 @@ export async function runSearch(userId: string) {
     if (!perKeyword) throw new Error(OUT_OF_CREDITS);
 
     // All job sites at once; one site failing doesn't lose the others' results.
-    const prefs = { keywords, location: user.jobLocation, postedLimit: user.postedLimit, perKeyword, jobsOnly: user.jobsOnly };
+    const prefs = { keywords, location: user.jobLocation, postedLimit: user.postedLimit, perKeyword, jobsOnly: user.jobsOnly, stage: user.careerStage };
     const skills = splitList(user.skills);
+    const stage = careerStage(user.careerStage);
     // Each site's jobs are saved the moment that site finishes, so they show up on the
     // Jobs page while slower sites are still running, and are kept even if a slow site
     // makes the whole run time out. Saves run one after another (never overlapping).
@@ -139,7 +141,8 @@ export async function runSearch(userId: string) {
         const ok = runs.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
         if (!ok.length) throw (runs[0] as PromiseRejectedResult).reason;
         const items = ok.flatMap((r) => r.items);
-        const posts = SOURCES[key].parse(items, skills);
+        // Students and freshers don't see jobs asking for clearly more experience than they have.
+        const posts = SOURCES[key].parse(items, skills).filter((p) => fitsStage(p, stage));
         await saveNow(posts);
         return {
           posts,

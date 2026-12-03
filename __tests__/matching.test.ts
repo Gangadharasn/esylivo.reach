@@ -206,7 +206,8 @@ describe("job boards", () => {
 });
 
 describe("credits", () => {
-  const all = Object.values(SOURCES).map((s) => s.pricing);
+  // The sites a new account searches by default (prisma/schema.prisma jobSources).
+  const all = parseSources("LINKEDIN,NAUKRI,INDEED,FOUNDIT").map((k) => SOURCES[k].pricing);
 
   it("charges users twice the Apify cost", () => {
     expect(creditCostMicros(0.35)).toBe(700_000);

@@ -1,0 +1,25 @@
+[
+  {
+    "listingId": "3247413",
+    "listingType": "internship",
+    "title": "Data Analytics - Walk in interview",
+    "employer": "Deep Life Savers",
+    "location": "Secunderabad, Hyderabad (Hybrid)",
+    "workMode": "hybrid",
+    "isPartTime": true,
+    "isActivelyHiring": true,
+    "hasJobOffer": true,
+    "jobOfferLpa": 15.0,
+    "compensationText": "₹ 50,000 - 60,000 /month",
+    "compensationMinInr": 50000,
+    "compensationMaxInr": 60000,
+    "compensationUnit": "month",
+    "durationText": "2 Months",
+    "durationMonths": 2,
+    "skills": ["Python", "SQL", "Data Analytics", "MS-Excel"],
+    "postedText": "1 day ago",
+    "postedDaysAgo": 1,
+    "url": "https://internshala.com/internship/detail/data-analytics-internship-in-multiple-locations-at-deep-life-savers1787216646",
+    "source": "internshala"
+  }
+]

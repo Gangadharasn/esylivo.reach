@@ -1,6 +1,7 @@
 import "server-only";
 
 import { runActorWithFailover } from "@/lib/apify-tokens";
+import { careerStage } from "@/lib/career";
 import { apifyCost, toMicros } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { SOURCES, type SearchPrefs, type SourceKey } from "@/lib/sources";
@@ -20,9 +21,10 @@ export const CACHED_CHARGE_PCT = Math.min(100, Math.max(0, Number(process.env.CA
 
 const norm = (s: string) => s.toLowerCase().trim().replace(/\s+/g, " ");
 
-export function cacheKey(source: SourceKey, keyword: string, prefs: Pick<SearchPrefs, "location" | "postedLimit" | "jobsOnly">) {
-  // jobsOnly only changes LinkedIn's query.
-  return [source, norm(keyword), norm(prefs.location), prefs.postedLimit, source === "LINKEDIN" && prefs.jobsOnly ? "jobs" : ""].join("|");
+export function cacheKey(source: SourceKey, keyword: string, prefs: Pick<SearchPrefs, "location" | "postedLimit" | "jobsOnly" | "stage">) {
+  // jobsOnly only changes LinkedIn's query; the career stage only Internshala's (internships, fresher jobs or jobs).
+  const variant = source === "LINKEDIN" && prefs.jobsOnly ? "jobs" : source === "INTERNSHALA" ? careerStage(prefs.stage) : "";
+  return [source, norm(keyword), norm(prefs.location), prefs.postedLimit, variant].join("|");
 }
 
 export type KeywordResult = {

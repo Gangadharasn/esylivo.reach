@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 
 import { requireUser } from "@/lib/auth";
-import { composeEmail, sendApplication } from "@/lib/outreach";
+import { composeEmail, sendApplication, sentToday } from "@/lib/outreach";
+
+// Applications sent side by side by "Send tailored resumes".
+const BULK_PARALLEL = 3;
 import { prisma } from "@/lib/prisma";
 import { formatCredits } from "@/lib/pricing";
 import { affordableResults, claimSearch, runSearch, searchAvailable, searchCostEstimate } from "@/lib/search";
@@ -96,15 +99,33 @@ export async function markAppliedOnSiteAction(postId: string) {
 export async function bulkSendAction(ids: string[]) {
   const user = await requireUser();
   const posts = await prisma.jobPost.findMany({ where: { id: { in: ids.slice(0, 100) }, userId: user.id }, orderBy: { matchScore: "desc" } });
+  // Only as many as today's limit allows, so parallel sends can't overshoot it.
+  const room = Math.max(0, user.dailyLimit - (await sentToday(user.id)));
   let sent = 0;
-  const errors: string[] = [];
-  for (const post of posts) {
-    const result = await sendApplication(user, post);
-    if (result.ok) sent++;
-    else {
-      errors.push(`${post.authorName || "Post"}: ${result.error}`);
-      if (/Daily limit|Connect your email|login failed|Couldn't reach/.test(result.error)) break;
-    }
+  const errors: string[] = posts.length > room ? [`Daily limit of ${user.dailyLimit} emails: ${posts.length - room} not sent today.`] : [];
+  // A few at a time: each one writes an email, builds a PDF and sends it, so one by one took minutes.
+  // One email per recruiter: sends run side by side, so the 30-day repeat check can't catch these.
+  const seen = new Set<string>();
+  const queue = posts
+    .filter((p) => {
+      const to = (p.emails.split(",")[0] ?? "").trim().toLowerCase();
+      if (to && seen.has(to)) return false;
+      seen.add(to);
+      return true;
+    })
+    .slice(0, room);
+  for (let i = 0; i < queue.length; i += BULK_PARALLEL) {
+    const batch = queue.slice(i, i + BULK_PARALLEL);
+    const results = await Promise.all(batch.map((post) => sendApplication(user, post)));
+    let fatal = false;
+    results.forEach((result, j) => {
+      if (result.ok) sent++;
+      else {
+        errors.push(`${batch[j].authorName || "Post"}: ${result.error}`);
+        if (/Daily limit|Connect Gmail|Connect your email|login failed|Couldn't reach|reconnect/i.test(result.error)) fatal = true;
+      }
+    });
+    if (fatal) break; // the mailbox itself has a problem: the rest would fail the same way
   }
   refresh();
   return { sent, errors };

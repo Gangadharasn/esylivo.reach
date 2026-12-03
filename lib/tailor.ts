@@ -14,8 +14,19 @@ export function defaultSummary(p: Profile, targetRole: string, matched: string[]
   const role = p.headline || targetRole || "Professional";
   const years = p.yearsExperience > 0 ? ` with ${p.yearsExperience}+ year${p.yearsExperience === 1 ? "" : "s"} of experience` : "";
   const focus = matched.length ? ` in ${listJoin(matched.slice(0, 5))}` : "";
-  const target = targetRole ? ` Looking to contribute as a ${targetRole}.` : "";
   const own = p.summary ? ` ${p.summary.trim()}` : "";
+  if (p.careerStage === "STUDENT" || p.careerStage === "FRESHER") {
+    const ed = p.education[0];
+    const course = ed?.degree ? ` (${[ed.degree, ed.school].filter(Boolean).join(", ")})` : "";
+    const who = p.careerStage === "STUDENT" ? `Student${course}` : `${p.headline || "Recent graduate"}${course}`;
+    const skilled = matched.length ? ` skilled in ${listJoin(matched.slice(0, 5))}` : "";
+    const goal =
+      p.careerStage === "STUDENT"
+        ? ` Available for ${!targetRole ? "an internship" : /intern/i.test(targetRole) ? `the ${targetRole} role` : `a ${targetRole} internship`}${p.availableFrom ? ` from ${p.availableFrom}` : ""}.`
+        : ` Ready to join immediately${targetRole ? ` as a ${targetRole}` : ""}.`;
+    return `${who}${years}${skilled}.${own}${goal}`.replace(/\.\./g, ".");
+  }
+  const target = targetRole ? ` Looking to contribute as a ${targetRole}.` : "";
   return `${role}${years}${focus}.${own}${target}`.replace(/\.\./g, ".");
 }
 
