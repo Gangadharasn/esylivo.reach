@@ -52,16 +52,18 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
 
   // One section at a time. Opens the section named in the URL hash (e.g. /profile#skills) if any.
   const [step, setStep] = useState(0);
+  const sections = sectionsFor(initial.careerStage);
+  const early = initial.careerStage === "STUDENT" || initial.careerStage === "FRESHER";
   useEffect(() => {
-    const i = SECTIONS.findIndex((s) => s.id === window.location.hash.slice(1));
+    const i = sections.findIndex((s) => s.id === window.location.hash.slice(1));
     if (i > 0) setStep(i);
   }, []);
-  const show = (id: SectionId) => SECTIONS[step].id === id;
-  const last = step === SECTIONS.length - 1;
+  const show = (id: SectionId) => sections[step].id === id;
+  const last = step === sections.length - 1;
   const done = sectionDone(p);
   const goTo = (i: number) => {
     setStep(i);
-    window.history.replaceState(null, "", `#${SECTIONS[i].id}`);
+    window.history.replaceState(null, "", `#${sections[i].id}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -105,7 +107,7 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
         {saved ? <span className="text-emerald-700">Saved</span> : null}
         {Object.keys(errors).length ? <span className="text-red-600">Please fix: {Object.values(errors)[0]}</span> : null}
         <span className="text-slate-400">
-          Step {step + 1} of {SECTIONS.length}
+          Step {step + 1} of {sections.length}
         </span>
       </span>
       {last ? (
@@ -118,7 +120,7 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6">
-      <SectionNav step={step} done={done} onSelect={goTo} />
+      <SectionNav sections={sections} step={step} done={done} onSelect={goTo} />
       <div className="min-w-0 space-y-4">
       {show("about") ? (
       <Card id="about">
@@ -127,8 +129,17 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
           <Field label="Full name" htmlFor="name" error={errors.name}>
             <Input id="name" value={p.name} onChange={(e) => set("name", e.target.value)} />
           </Field>
-          <Field label="Headline" htmlFor="headline" hint="Your role, like “Full Stack Developer”">
-            <Input id="headline" value={p.headline} onChange={(e) => set("headline", e.target.value)} placeholder="Full Stack Developer" />
+          <Field
+            label="Headline"
+            htmlFor="headline"
+            hint={initial.careerStage === "STUDENT" ? "Your course or target role, like “Computer Science student”" : "Your role, like “Full Stack Developer”"}
+          >
+            <Input
+              id="headline"
+              value={p.headline}
+              onChange={(e) => set("headline", e.target.value)}
+              placeholder={initial.careerStage === "STUDENT" ? "Computer Science student" : initial.careerStage === "FRESHER" ? "Frontend Developer (Fresher)" : "Full Stack Developer"}
+            />
           </Field>
           <Field label="Phone" htmlFor="phone">
             <Input id="phone" value={p.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+91 98765 43210" />
@@ -142,7 +153,7 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
           <Field label="Portfolio / GitHub (optional)" htmlFor="website">
             <Input id="website" value={p.website} onChange={(e) => set("website", e.target.value)} placeholder="https://github.com/you" />
           </Field>
-          <Field label="Years of experience" htmlFor="years">
+          <Field label="Years of experience" htmlFor="years" hint={early ? "Internships and part-time work count. 0 is fine." : undefined}>
             <Input id="years" type="number" min={0} max={60} value={p.yearsExperience} onChange={(e) => set("yearsExperience", Number(e.target.value) || 0)} />
           </Field>
           <div className="sm:col-span-2">
@@ -191,9 +202,13 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
       {show("experience") ? (
       <Card id="experience">
         <CardHeader
-          title="Experience"
-          description="Newest first. Each line of the description becomes a bullet point."
-          action={<AddButton label="Add experience" onClick={() => set("experience", [blankExperience, ...p.experience])} />}
+          title={sections[step].label}
+          description={
+            early
+              ? "Optional. Internships, freelance or part-time work, newest first. Each line of the description becomes a bullet point."
+              : "Newest first. Each line of the description becomes a bullet point."
+          }
+          action={<AddButton label={early ? "Add internship" : "Add experience"} onClick={() => set("experience", [blankExperience, ...p.experience])} />}
         />
         <div className="space-y-4 p-5">
           {p.experience.map((e, i) => (
@@ -279,7 +294,7 @@ export function ProfileEditor({ initial }: { initial: Profile }) {
   );
 }
 
-const SECTIONS = [
+const ALL_SECTIONS = [
   { id: "about", label: "About you", icon: UserRound },
   { id: "recruiters", label: "For recruiters", icon: IndianRupee },
   { id: "skills", label: "Skills", icon: Wrench },
@@ -289,7 +304,24 @@ const SECTIONS = [
   { id: "certifications", label: "Certifications", icon: Award },
 ] as const;
 
-type SectionId = (typeof SECTIONS)[number]["id"];
+type SectionId = (typeof ALL_SECTIONS)[number]["id"];
+type Section = { id: SectionId; label: string; icon: (typeof ALL_SECTIONS)[number]["icon"] };
+
+/**
+ * The steps for this user. Students and freshers have no CTC or notice period, so no
+ * "For recruiters" step; their education and projects come first, and work history is
+ * called internships. Experienced users get every step, in the original order.
+ */
+function sectionsFor(stage: string | undefined): Section[] {
+  const by = (id: SectionId, label?: string): Section => {
+    const s = ALL_SECTIONS.find((x) => x.id === id)!;
+    return { ...s, label: label ?? s.label };
+  };
+  if (stage === "STUDENT" || stage === "FRESHER") {
+    return [by("about"), by("education"), by("skills"), by("projects"), by("experience", stage === "STUDENT" ? "Internships" : "Internships & experience"), by("certifications")];
+  }
+  return ALL_SECTIONS.map((x) => by(x.id));
+}
 
 /** Whether each section has enough in it to count as filled in (drives the checkmarks). */
 function sectionDone(p: ProfileInput): Record<SectionId, boolean> {
@@ -305,9 +337,9 @@ function sectionDone(p: ProfileInput): Record<SectionId, boolean> {
 }
 
 /** The list of sections. Click one to open it; a check shows which are filled in. */
-function SectionNav({ step, done, onSelect }: { step: number; done: Record<SectionId, boolean>; onSelect: (i: number) => void }) {
+function SectionNav({ sections, step, done, onSelect }: { sections: Section[]; step: number; done: Record<SectionId, boolean>; onSelect: (i: number) => void }) {
   const item = (i: number, compact: boolean) => {
-    const { id, label, icon: Icon } = SECTIONS[i];
+    const { id, label, icon: Icon } = sections[i];
     const on = i === step;
     return (
       <button
@@ -338,11 +370,11 @@ function SectionNav({ step, done, onSelect }: { step: number; done: Record<Secti
     <>
       {/* Phones and tablets: a row of pills you can swipe. */}
       <nav aria-label="Profile sections" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:hidden">
-        {SECTIONS.map((_, i) => item(i, true))}
+        {sections.map((_, i) => item(i, true))}
       </nav>
       {/* Wide screens: a list beside the form. */}
       <nav aria-label="Profile sections" className="hidden lg:block">
-        <div className="sticky top-24 space-y-1">{SECTIONS.map((_, i) => item(i, false))}</div>
+        <div className="sticky top-24 space-y-1">{sections.map((_, i) => item(i, false))}</div>
       </nav>
     </>
   );

@@ -97,9 +97,14 @@ function PrefsFields({
   narrow?: boolean;
 }) {
   const e = state?.errors ?? {};
-  const [stage, setStage] = useState(careerStage(p.careerStage));
+  // The radios are uncontrolled (defaultChecked) because React resets a form after its action
+  // runs: controlled radios went back to the value from page load while this state kept the new
+  // one, so the dot and the saved mode disagreed. `stage` follows the saved value and the reset.
+  const saved = careerStage(p.careerStage);
+  const [stage, setStage] = useState(saved);
+  useEffect(() => setStage(saved), [saved]);
   return (
-    <form action={action} className={className}>
+    <form action={action} className={className} onReset={() => setStage(saved)}>
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium text-slate-700">I am a</legend>
         <div className={cn("grid gap-2", narrow ? "grid-cols-3" : "grid-cols-3 sm:max-w-xl")}>
@@ -110,7 +115,7 @@ function PrefsFields({
               className="flex cursor-pointer flex-col rounded-lg px-3 py-2 ring-1 ring-slate-200 has-[:checked]:bg-brand-50 has-[:checked]:ring-brand-300"
             >
               <span className="flex items-center gap-2 text-sm font-medium text-slate-900">
-                <input type="radio" name="careerStage" value={key} checked={stage === key} onChange={() => setStage(key)} className="size-4" />
+                <input type="radio" name="careerStage" value={key} defaultChecked={saved === key} onChange={() => setStage(key)} className="size-4" />
                 {STAGE_INFO[key].label}
               </span>
               <span className="mt-0.5 text-xs leading-snug text-slate-500 max-sm:hidden">{STAGE_INFO[key].hint}</span>
