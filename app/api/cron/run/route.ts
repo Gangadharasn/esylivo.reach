@@ -6,6 +6,9 @@ import { pruneCache } from "@/lib/search-cache";
 
 export const maxDuration = 300;
 
+// Users searched per cron run, side by side (oldest search first). Raise it with more Apify tokens.
+const CRON_PARALLEL = Math.max(1, Number(process.env.CRON_PARALLEL) || 25);
+
 // Keeps every user's results fresh even when they don't log in: runs the automatic
 // search (and auto-apply) for users whose last search is due.
 // Vercel Cron sends `Authorization: Bearer $CRON_SECRET`.
@@ -15,16 +18,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const users = await prisma.user.findMany({ where: { autoSearch: true }, orderBy: { lastSearchAt: "asc" }, take: 200 });
+  const users = await prisma.user.findMany({ where: { autoSearch: true }, orderBy: { lastSearchAt: "asc" }, take: 500 });
   const due = users.filter((u) => autoSearchDue(u));
-  let ran = 0;
-  const started = Date.now();
-  for (const u of due) {
-    if (Date.now() - started > 240_000) break; // leave the rest for the next run
-    if (!(await claimSearch(u.id))) continue;
-    await runSearch(u.id);
-    ran++;
-  }
+  // Searches mostly wait on Apify, so run them side by side: one at a time only ever
+  // reached a user or two per cron run. Each one saves its jobs as each site finishes.
+  const batch = due.slice(0, CRON_PARALLEL);
+  const claimed = (await Promise.all(batch.map(async (u) => ((await claimSearch(u.id)) ? u.id : null)))).filter((id): id is string => Boolean(id));
+  await Promise.allSettled(claimed.map((id) => runSearch(id)));
   const pruned = await pruneCache().catch(() => 0);
-  return NextResponse.json({ ok: true, due: due.length, ran, pruned });
+  return NextResponse.json({ ok: true, due: due.length, ran: claimed.length, left: Math.max(0, due.length - batch.length), pruned });
 }

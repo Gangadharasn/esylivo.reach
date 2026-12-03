@@ -27,19 +27,44 @@ export function searchAvailable() {
   return apifyConfigured();
 }
 
-/** Saves posts, keeping the status of ones already seen. Returns ids of posts that were new. */
+/** Runs `fn` over `items`, at most `size` at a time (keeps the DB connection pool from flooding). */
+export async function inBatches<T>(items: T[], size: number, fn: (item: T) => Promise<unknown>) {
+  for (let i = 0; i < items.length; i += size) await Promise.all(items.slice(i, i + size).map(fn));
+}
+
+/**
+ * Saves posts, keeping the status (applied, skipped, saved) of ones already seen.
+ * Returns ids of posts that were new. One lookup for all posts and one insert for the new
+ * ones, instead of two queries per post.
+ */
 export async function savePosts(userId: string, posts: ParsedPost[]) {
-  const newIds: string[] = [];
-  for (const p of posts) {
-    const existing = await prisma.jobPost.findUnique({ where: { userId_externalId: { userId, externalId: p.externalId } }, select: { id: true } });
-    if (existing) {
-      await prisma.jobPost.update({ where: { id: existing.id }, data: { ...p } });
-    } else {
-      const created = await prisma.jobPost.create({ data: { ...p, userId } });
-      newIds.push(created.id);
+  if (!posts.length) return [];
+  const unique = [...new Map(posts.map((p) => [p.externalId, p])).values()];
+  const externalIds = unique.map((p) => p.externalId);
+  const existing = await prisma.jobPost.findMany({ where: { userId, externalId: { in: externalIds } }, select: { id: true, externalId: true } });
+  const known = new Map(existing.map((e) => [e.externalId, e.id]));
+  const fresh = unique.filter((p) => !known.has(p.externalId));
+
+  if (fresh.length) {
+    try {
+      await prisma.jobPost.createMany({ data: fresh.map((p) => ({ ...p, userId })) });
+    } catch {
+      // A duplicate slipped in between the lookup and the insert: fall back to one by one.
+      await inBatches(fresh, 10, (p) => prisma.jobPost.create({ data: { ...p, userId } }).catch(() => null));
     }
   }
-  return newIds;
+  // Refresh listing details (title, salary, match) without touching the user's status.
+  await inBatches(
+    unique.filter((p) => known.has(p.externalId)),
+    10,
+    (p) => prisma.jobPost.update({ where: { id: known.get(p.externalId)! }, data: { ...p } }).catch(() => null),
+  );
+  if (!fresh.length) return [];
+  const created = await prisma.jobPost.findMany({
+    where: { userId, externalId: { in: fresh.map((p) => p.externalId) } },
+    select: { id: true },
+  });
+  return created.map((c) => c.id);
 }
 
 const OUT_OF_CREDITS = "You're out of credits. Upgrade to Pro to keep finding jobs.";
@@ -96,6 +121,15 @@ export async function runSearch(userId: string) {
     // All job sites at once; one site failing doesn't lose the others' results.
     const prefs = { keywords, location: user.jobLocation, postedLimit: user.postedLimit, perKeyword, jobsOnly: user.jobsOnly };
     const skills = splitList(user.skills);
+    // Each site's jobs are saved the moment that site finishes, so they show up on the
+    // Jobs page while slower sites are still running, and are kept even if a slow site
+    // makes the whole run time out. Saves run one after another (never overlapping).
+    const newIds: string[] = [];
+    let saving: Promise<unknown> = Promise.resolve();
+    const saveNow = (posts: ParsedPost[]) => {
+      saving = saving.then(async () => newIds.push(...(await savePosts(user.id, posts)))).catch((err) => console.error("[search] save failed", userId, err));
+      return saving;
+    };
     // Every site, and every keyword on it, at once. Each keyword comes from the shared
     // cache when anyone searched it recently, otherwise from a live Apify run.
     // A site counts as failed only if all its keywords failed.
@@ -105,8 +139,10 @@ export async function runSearch(userId: string) {
         const ok = runs.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
         if (!ok.length) throw (runs[0] as PromiseRejectedResult).reason;
         const items = ok.flatMap((r) => r.items);
+        const posts = SOURCES[key].parse(items, skills);
+        await saveNow(posts);
         return {
-          posts: SOURCES[key].parse(items, skills),
+          posts,
           live: ok.filter((r) => !r.cached).length,
           cached: ok.filter((r) => r.cached).length,
           apifyUsd: ok.reduce((s, r) => s + r.apifyUsd, 0) + (runs.length - ok.length) * SOURCES[key].pricing.perRun,
@@ -149,7 +185,7 @@ export async function runSearch(userId: string) {
     console.log(`[search] ${userId}: ${posts.length} jobs, Apify ~$${apifyUsd.toFixed(3)}, charged ${formatCredits(charged)}, cached runs ${sum((r) => r.cached)}`);
     if (failed.length === sources.length) throw (results[0] as PromiseRejectedResult).reason;
 
-    const newIds = await savePosts(user.id, posts);
+    await saving;
     await prisma.user.update({
       where: { id: user.id },
       data: {
@@ -198,9 +234,12 @@ export function searchStatusProps(user: User, now = new Date()) {
 
 /** Recomputes match scores after the user's skills change. */
 export async function rescorePosts(userId: string, skills: string[]) {
-  const posts = await prisma.jobPost.findMany({ where: { userId }, select: { id: true, content: true }, take: 3000 });
-  for (const p of posts) {
+  const posts = await prisma.jobPost.findMany({ where: { userId }, select: { id: true, content: true, matchScore: true, matchedSkills: true }, take: 3000 });
+  // Only write the posts whose score actually changed, several at a time.
+  const changed = posts.flatMap((p) => {
     const { score, matched } = matchJob(p.content, skills);
-    await prisma.jobPost.update({ where: { id: p.id }, data: { matchScore: score, matchedSkills: matched.join(",") } });
-  }
+    const matchedSkills = matched.join(",");
+    return score === p.matchScore && matchedSkills === p.matchedSkills ? [] : [{ id: p.id, matchScore: score, matchedSkills }];
+  });
+  await inBatches(changed, 20, ({ id, ...data }) => prisma.jobPost.update({ where: { id }, data }));
 }

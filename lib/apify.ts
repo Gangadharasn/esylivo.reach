@@ -35,11 +35,12 @@ export class ApifyTokenError extends Error {
 }
 
 export async function runActor(actor: string, token: string, input: unknown): Promise<unknown[]> {
-  const res = await fetch(`${API_BASE}/v2/acts/${actor}/run-sync-get-dataset-items?timeout=280&format=json`, {
+  const res = await fetch(`${API_BASE}/v2/acts/${actor}/run-sync-get-dataset-items?timeout=220&format=json`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify(input),
-    signal: AbortSignal.timeout(300_000),
+    // Must end well inside the 300s function limit, or the whole search is killed before saving.
+    signal: AbortSignal.timeout(240_000),
   });
   if (res.status === 401 || res.status === 403) throw new ApifyTokenError("Apify rejected the token.", res.status);
   if (res.status === 402) throw new ApifyTokenError("The Apify account is out of credit.", res.status);

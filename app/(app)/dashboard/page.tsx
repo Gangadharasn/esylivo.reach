@@ -31,7 +31,7 @@ export default async function Dashboard() {
       orderBy: [{ matchScore: "desc" }, { postedAt: "desc" }],
       take: 6,
     }),
-    prisma.application.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 5, include: { post: true } }),
+    prisma.application.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 5, include: { post: { select: { jobTitle: true } } } }),
   ]);
 
   const gaps = profileGaps(toProfile(user));

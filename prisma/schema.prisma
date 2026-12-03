@@ -161,6 +161,7 @@ model JobPost {
 
   @@unique([userId, externalId])
   @@index([userId, status])
+  @@index([userId, status, matchScore])
   @@index([userId, matchScore])
   @@index([userId, source])
 }
@@ -186,6 +187,7 @@ model Application {
 
   @@index([userId, createdAt])
   @@index([userId, toEmail])
+  @@index([userId, status, createdAt])
 }
 
 // Every change to a user's credit balance. SEARCH rows also record what Apify charged us,
