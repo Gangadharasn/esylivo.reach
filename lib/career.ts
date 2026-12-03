@@ -15,6 +15,41 @@ export function careerStage(value: string | null | undefined): CareerStage {
   return (CAREER_STAGES as readonly string[]).includes(value ?? "") ? (value as CareerStage) : "EXPERIENCED";
 }
 
+// Course or branch -> the roles students and freshers from it usually apply for.
+// First match wins, so more specific branches come first.
+const COURSE_ROLES: [RegExp, string[]][] = [
+  [/data science|artificial intelligence|\bai\b|machine learning|\bml\b/i, ["data analyst", "machine learning"]],
+  [/computer|\bcse\b|\bcs\b|information technology|\bit\b|software|\bbca\b|\bmca\b/i, ["software developer", "web developer"]],
+  [/electronics|\bece\b|communication|\bentc\b|instrumentation/i, ["electronics engineer", "embedded systems"]],
+  [/electrical|\beee\b/i, ["electrical engineer"]],
+  [/mechanical|automobile|production|\bmech\b/i, ["mechanical engineer", "design engineer"]],
+  [/civil/i, ["civil engineer", "site engineer"]],
+  [/chemical/i, ["chemical engineer"]],
+  [/biotech|bio[- ]?technology|pharma|b\.?pharm/i, ["pharma", "biotech"]],
+  [/\bmba\b|\bbba\b|management|marketing/i, ["business development", "marketing"]],
+  [/commerce|b\.?com\b|m\.?com\b|accounting|finance|\bca\b/i, ["accounts", "finance"]],
+  [/design|\bb\.?des\b|fashion|animation/i, ["ui ux designer", "graphic designer"]],
+  [/journalism|mass comm|english|media/i, ["content writer", "digital marketing"]],
+];
+
+/**
+ * Search keywords from a course like "B.Tech in Computer Science" -> ["software developer",
+ * "web developer"]. An unknown course gives its subject ("B.Sc Chemistry" -> "chemistry").
+ */
+export function courseKeywords(course: string) {
+  const c = course.trim();
+  if (!c) return [];
+  const known = COURSE_ROLES.find(([re]) => re.test(c));
+  if (known) return known[1];
+  // Drop the degree letters and filler: "B.Sc. (Hons) in Chemistry" -> "chemistry".
+  const subject = c
+    .replace(/\b(b|m)\.?\s?(tech|e|sc|a|com|ca|des|voc|pharm|arch)\b\.?|\b(bachelor|master|diploma|degree|of|in|hons|honours|engineering|science|arts)\b|[().,]/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+  return subject.length > 2 ? [subject] : [];
+}
+
 // A keyword that already says what kind of role it is is left as it is.
 const INTERN_WORDS = /\b(intern|interns|internship|internships|trainee|apprentice)\b/i;
 const FRESHER_WORDS = /\b(fresher|freshers|entry[ -]level|graduate|graduates|trainee|junior|0-1|campus)\b/i;

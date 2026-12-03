@@ -141,7 +141,11 @@ function PrefsFields({
         label="Job keywords"
         htmlFor="jobKeywords"
         error={e.jobKeywords}
-        hint="One per line, up to 5. Leave empty to search using your profile headline and skills."
+        hint={
+          stage === "EXPERIENCED"
+            ? "One per line, up to 5. Optional: leave empty and we search by your job title and skills (shown greyed above)."
+            : "Optional, one per line. Leave empty and we search by your course and skills (shown greyed above)."
+        }
       >
         <Textarea id="jobKeywords" name="jobKeywords" defaultValue={p.jobKeywords} placeholder={p.suggested} className="min-h-20" />
       </Field>

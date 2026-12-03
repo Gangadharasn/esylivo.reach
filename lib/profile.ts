@@ -91,10 +91,14 @@ export function toProfile(u: UserRow): Profile {
 /** What still needs filling in before resumes look complete. */
 export function profileGaps(p: Profile) {
   const gaps: string[] = [];
+  // Students and freshers are searched for by their course, so that matters more than skills.
+  const early = p.careerStage === "STUDENT" || p.careerStage === "FRESHER";
   if (!p.headline) gaps.push("headline");
   if (!p.phone) gaps.push("phone number");
-  if (p.skills.length < 3) gaps.push("skills");
-  if (!p.experience.length && !p.projects.length) gaps.push("experience or projects");
-  if (!p.education.length) gaps.push("education");
+  if (early) {
+    if (!p.education.some((e) => e.degree.trim())) gaps.push("course");
+  } else if (p.skills.length < 3) gaps.push("skills");
+  if (!p.experience.length && !p.projects.length) gaps.push(early ? "projects or internships" : "experience or projects");
+  if (!early && !p.education.length) gaps.push("education");
   return gaps;
 }

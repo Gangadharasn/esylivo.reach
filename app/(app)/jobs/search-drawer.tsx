@@ -109,3 +109,12 @@ export function SearchDrawer({
     </>
   );
 }
+
+/** Opens the search settings drawer from anywhere on the Jobs page. */
+export function OpenSearchSettingsButton({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH_SETTINGS))} className={className}>
+      {children}
+    </button>
+  );
+}

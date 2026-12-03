@@ -119,3 +119,56 @@ describe("job level and stage filters", () => {
     expect(JSON.stringify(jobWhereForStage(undefined))).toContain('"internship":false');
   });
 });
+
+describe("keywords without the user typing any", () => {
+  it("turns a course into roles", async () => {
+    const { courseKeywords } = await import("@/lib/career");
+    expect(courseKeywords("B.Tech in Computer Science Engineering")).toEqual(["software developer", "web developer"]);
+    expect(courseKeywords("BCA")).toEqual(["software developer", "web developer"]);
+    expect(courseKeywords("B.E. Mechanical")).toEqual(["mechanical engineer", "design engineer"]);
+    expect(courseKeywords("B.Com")).toEqual(["accounts", "finance"]);
+    expect(courseKeywords("B.Sc (Hons) in Chemistry")).toEqual(["chemistry"]);
+    expect(courseKeywords("")).toEqual([]);
+  });
+
+  const education = JSON.stringify([{ degree: "B.Tech Computer Science", school: "XYZ", year: "2027", score: "" }]);
+  const experience = JSON.stringify([{ role: "Backend Engineer", company: "Acme", start: "", end: "", bullets: [] }]);
+
+  it("student: searches internships for the course, no skills needed", () => {
+    expect(searchKeywords({ jobKeywords: "", headline: "", skills: "", careerStage: "STUDENT", education })).toEqual([
+      "software developer internship",
+      "web developer internship",
+    ]);
+  });
+
+  it("fresher: course roles plus top skills", () => {
+    expect(searchKeywords({ jobKeywords: "", headline: "", skills: "React, Node", careerStage: "FRESHER", education })).toEqual([
+      "software developer fresher",
+      "web developer fresher",
+      "React Node fresher",
+    ]);
+  });
+
+  it("experienced: headline, latest job title, then skills", () => {
+    expect(searchKeywords({ jobKeywords: "", headline: "Senior Engineer", skills: "Go, Kafka, AWS", careerStage: "EXPERIENCED", experience })).toEqual([
+      "Senior Engineer",
+      "Backend Engineer",
+      "Go Kafka",
+      "AWS",
+    ]);
+  });
+
+  it("the user's own keywords always win", () => {
+    expect(searchKeywords({ jobKeywords: "data analyst", headline: "", skills: "", careerStage: "STUDENT", education })).toEqual(["data analyst internship"]);
+  });
+});
+
+describe("profile gaps per stage", () => {
+  it("students need a course, not skills", async () => {
+    const { profileGaps } = await import("@/lib/profile");
+    const p = { name: "A", email: "", headline: "Student", phone: "1", location: "", linkedin: "", website: "", summary: "", yearsExperience: 0, skills: [], experience: [], projects: [{ name: "X", description: "", tech: "" }], certifications: [], education: [] };
+    expect(profileGaps({ ...p, careerStage: "STUDENT" })).toEqual(["course"]);
+    expect(profileGaps({ ...p, careerStage: "STUDENT", education: [{ degree: "BCA", school: "", year: "", score: "" }] })).toEqual([]);
+    expect(profileGaps({ ...p, careerStage: "EXPERIENCED" })).toContain("skills");
+  });
+});

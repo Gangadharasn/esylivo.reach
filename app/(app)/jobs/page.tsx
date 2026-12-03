@@ -1,11 +1,12 @@
-import { Search } from "lucide-react";
+import { Lightbulb, Plus, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SearchStatus } from "@/components/search-status";
 import { Input, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { jobWhereForStage } from "@/lib/career";
+import { careerStage, jobWhereForStage } from "@/lib/career";
+import { usingProfileKeywords } from "@/lib/queries";
 import { companyInfo } from "@/lib/company";
 import { smtpReady } from "@/lib/outreach";
 import { prisma } from "@/lib/prisma";
@@ -16,7 +17,7 @@ import { cn, timeAgo } from "@/lib/utils";
 
 import { FilterSelect } from "./filter-select";
 import { JobsTable } from "./jobs-table";
-import { SearchDrawer } from "./search-drawer";
+import { OpenSearchSettingsButton, SearchDrawer } from "./search-drawer";
 
 export const metadata: Metadata = { title: "Jobs" };
 
@@ -108,6 +109,9 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   });
 
   const searchStatus = searchStatusProps(user);
+  const stage = careerStage(user.careerStage);
+  // What we search for when the user has no keywords of their own.
+  const profileQueries = usingProfileKeywords(user) ? searchKeywords(user) : [];
 
   return (
     <>
@@ -141,7 +145,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
             </div>
             <SearchDrawer
               iconOnly
-              openByDefault={!user.lastSearchAt}
+              // Only when there is nothing to search with yet; never on top of a first search that is running.
+              openByDefault={!user.lastSearchAt && searchStatus.status !== "running" && !searchKeywords(user).length}
               firstTime={!user.lastSearchAt}
               p={{
                 jobKeywords: user.jobKeywords,
@@ -166,6 +171,32 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       {searchStatus.status === "running" ? (
         <div className="mb-6">
           <SearchStatus {...searchStatus} />
+        </div>
+      ) : null}
+
+      {/* No keywords typed: say what we search for instead (from the course or profile), and offer to add some. */}
+      {usingProfileKeywords(user) ? (
+        <div className="mb-4 flex flex-col gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-start gap-2.5">
+            <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-600" />
+            {profileQueries.length ? (
+              <span>
+                <strong>You haven&apos;t added job keywords</strong>, so we search using your{" "}
+                {stage === "EXPERIENCED" ? "job title and skills" : "course and skills"}: <strong>{profileQueries.join(" · ")}</strong>. Add your own keywords
+                for better matches.
+              </span>
+            ) : (
+              <span>
+                <strong>Add job keywords to start searching.</strong>{" "}
+                {stage === "EXPERIENCED"
+                  ? "Or add your job title and skills to your profile, and we'll search with those."
+                  : "Or add your course to your profile, and we'll search with that."}
+              </span>
+            )}
+          </p>
+          <OpenSearchSettingsButton className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-600">
+            <Plus className="size-4" /> Add keywords
+          </OpenSearchSettingsButton>
         </div>
       ) : null}
 

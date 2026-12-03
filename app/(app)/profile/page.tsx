@@ -13,15 +13,15 @@ import { ProfileEditor } from "./profile-editor";
 
 export const metadata: Metadata = { title: "Profile" };
 
-// profileGaps checks these five things; the meter shows how many are done.
-const CHECKS = 5;
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ welcome?: string; imported?: string }> }) {
   const user = await requireUser();
   const { welcome, imported } = await searchParams;
   const profile = toProfile(user);
   const gaps = profileGaps(profile);
-  const pct = Math.round(((CHECKS - gaps.length) / CHECKS) * 100);
+  // profileGaps checks five things (four for students and freshers); the meter shows how many are done.
+  const checks = profile.careerStage === "STUDENT" || profile.careerStage === "FRESHER" ? 4 : 5;
+  const pct = Math.round(((checks - gaps.length) / checks) * 100);
   const first = user.name.split(" ")[0];
 
   return (
