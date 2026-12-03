@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+
+import { careerStage, fitsStage, minYearsRequired, stageKeyword } from "@/lib/career";
+import { searchKeywords } from "@/lib/queries";
+import { defaultSummary } from "@/lib/tailor";
+import { profilePoints, type EmailContext } from "@/lib/templates";
+
+describe("career stage", () => {
+  it("treats missing or unknown values as EXPERIENCED (existing accounts)", () => {
+    expect(careerStage(undefined)).toBe("EXPERIENCED");
+    expect(careerStage("")).toBe("EXPERIENCED");
+    expect(careerStage("STUDENT")).toBe("STUDENT");
+  });
+
+  it("adds internship / fresher to keywords, only when missing", () => {
+    expect(stageKeyword("react developer", "STUDENT")).toBe("react developer internship");
+    expect(stageKeyword("web development intern", "STUDENT")).toBe("web development intern");
+    expect(stageKeyword("react developer", "FRESHER")).toBe("react developer fresher");
+    expect(stageKeyword("graduate trainee", "FRESHER")).toBe("graduate trainee");
+    expect(stageKeyword("react developer", "EXPERIENCED")).toBe("react developer");
+  });
+
+  it("leaves experienced users' keywords exactly as before", () => {
+    const u = { jobKeywords: "react developer\nnode developer", headline: "", skills: "" };
+    expect(searchKeywords(u)).toEqual(["react developer", "node developer"]);
+    expect(searchKeywords({ ...u, careerStage: "EXPERIENCED" })).toEqual(["react developer", "node developer"]);
+    expect(searchKeywords({ ...u, careerStage: "STUDENT" })).toEqual(["react developer internship", "node developer internship"]);
+  });
+
+  it("reads the experience a listing asks for", () => {
+    expect(minYearsRequired("3-6 Yrs")).toBe(3);
+    expect(minYearsRequired("0 - 1 years")).toBe(0);
+    expect(minYearsRequired("2+ years")).toBe(2);
+    expect(minYearsRequired("Fresher")).toBe(0);
+    expect(minYearsRequired("", "We need minimum 4 years of experience in React")).toBe(4);
+    expect(minYearsRequired("", "Great team, flexible hours")).toBeNull();
+  });
+
+  it("hides jobs needing too much experience for students and freshers only", () => {
+    const senior = { experience: "3-5 Yrs", content: "" };
+    const junior = { experience: "1-3 Yrs", content: "" };
+    const unknown = { experience: "", content: "Join us" };
+    expect(fitsStage(senior, "EXPERIENCED")).toBe(true);
+    expect(fitsStage(senior, "FRESHER")).toBe(false);
+    expect(fitsStage(junior, "FRESHER")).toBe(true);
+    expect(fitsStage(junior, "STUDENT")).toBe(false);
+    expect(fitsStage(unknown, "STUDENT")).toBe(true);
+  });
+});
+
+const base: EmailContext = {
+  posterName: "Priya",
+  jobTitle: "React Intern",
+  matchedSkills: ["React"],
+  myName: "Ravi",
+  myHeadline: "Frontend developer",
+  myPhone: "",
+  myEmail: "",
+  myLinkedin: "",
+  mySkills: ["React", "JavaScript"],
+  myLocation: "Pune",
+  currentCtc: "5 LPA",
+  noticePeriod: "30 days",
+  study: "B.Tech Computer Science at XYZ College",
+  gradYear: "2027",
+};
+
+describe("email points per stage", () => {
+  it("student: says I'm a student, experience and internship availability; no CTC, no 'final-year'", () => {
+    const text = profilePoints({ ...base, careerStage: "STUDENT", myYears: 1, internship: "Web Intern at ABC", availableFrom: "May 2027" });
+    expect(text).toContain("• About me: I'm a student, B.Tech Computer Science at XYZ College");
+    expect(text).toContain("• Experience: 1+ year, including Web Intern at ABC");
+    expect(text).toContain("• Availability: Available for an internship from May 2027");
+    expect(text).not.toMatch(/CTC|Notice|final/i);
+  });
+
+  it("fresher: joins immediately, no CTC or notice period", () => {
+    const text = profilePoints({ ...base, careerStage: "FRESHER" });
+    expect(text).toContain("• About me: Fresher, B.Tech Computer Science at XYZ College (2027)");
+    expect(text).toContain("• Availability: Can join immediately");
+    expect(text).not.toMatch(/CTC|Notice/);
+  });
+
+  it("experienced: unchanged", () => {
+    const text = profilePoints({ ...base, myYears: 4 });
+    expect(text).toContain("• Experience: 4+ years as Frontend developer");
+    expect(text).toContain("• Current CTC: 5 LPA");
+    expect(text).not.toContain("About me");
+  });
+});
+
+describe("resume summary per stage", () => {
+  const profile = {
+    name: "Ravi", email: "", headline: "", phone: "", location: "", linkedin: "", website: "", summary: "",
+    yearsExperience: 0, skills: ["React"], experience: [], projects: [], certifications: [],
+    education: [{ degree: "B.Tech CSE", school: "XYZ College", year: "2027", score: "8.5" }],
+  };
+  it("student summary offers internship availability", () => {
+    expect(defaultSummary({ ...profile, careerStage: "STUDENT", availableFrom: "May 2027" }, "React Developer", ["React"])).toBe(
+      "Student (B.Tech CSE, XYZ College) skilled in React. Available for a React Developer internship from May 2027.",
+    );
+  });
+});

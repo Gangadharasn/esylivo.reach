@@ -284,37 +284,49 @@ export function resumePdf(r: TailoredResume, templateId?: string, { watermark = 
     }
   }
 
-  if (r.experience.length) {
-    section("Experience");
-    r.experience.forEach((e, i) => {
-      if (i) doc.y += D.itemGap;
-      dated(e.role, [e.start, e.end].filter(Boolean).join(" – "), D.role);
-      if (e.company) doc.font("M").fontSize(D.body).fillColor(accentText).text(txt(e.company), L, doc.y, { width: W });
-      doc.y += 2;
-      e.bullets.filter(Boolean).forEach((b) => bullet(b));
-    });
-  }
-
-  if (r.projects.length) {
-    section("Projects");
-    r.projects.forEach((p, i) => {
-      if (i) doc.y += D.itemGap - 2;
-      ensure(36);
-      doc.font("SB").fontSize(D.role - 0.5).fillColor(t.ink).text(txt(p.name), L, doc.y, { width: W, continued: Boolean(p.tech) });
-      if (p.tech) doc.font("R").fontSize(D.small).fillColor(t.soft).text(txt(`  |  ${p.tech}`));
-      if (p.description) doc.font("R").fontSize(D.body).fillColor(t.ink).text(txt(p.description), L, doc.y, { width: W, lineGap: D.lineGap });
-    });
-  }
-
-  if (r.education.length) {
-    section("Education");
-    r.education.forEach((ed, i) => {
-      if (i) doc.y += D.itemGap - 3;
-      dated(ed.degree, ed.year, D.role - 0.5);
-      const line = [ed.school, ed.score].filter(Boolean).join("  |  ");
-      if (line) doc.font("R").fontSize(D.body).fillColor(t.soft).text(txt(line), L, doc.y, { width: W });
-    });
-  }
+  const experienceSection = () => {
+    if (r.experience.length) {
+      section("Experience");
+      r.experience.forEach((e, i) => {
+        if (i) doc.y += D.itemGap;
+        dated(e.role, [e.start, e.end].filter(Boolean).join(" – "), D.role);
+        if (e.company) doc.font("M").fontSize(D.body).fillColor(accentText).text(txt(e.company), L, doc.y, { width: W });
+        doc.y += 2;
+        e.bullets.filter(Boolean).forEach((b) => bullet(b));
+      });
+    }
+  };
+  const projectsSection = () => {
+    if (r.projects.length) {
+      section("Projects");
+      r.projects.forEach((p, i) => {
+        if (i) doc.y += D.itemGap - 2;
+        ensure(36);
+        doc.font("SB").fontSize(D.role - 0.5).fillColor(t.ink).text(txt(p.name), L, doc.y, { width: W, continued: Boolean(p.tech) });
+        if (p.tech) doc.font("R").fontSize(D.small).fillColor(t.soft).text(txt(`  |  ${p.tech}`));
+        if (p.description) doc.font("R").fontSize(D.body).fillColor(t.ink).text(txt(p.description), L, doc.y, { width: W, lineGap: D.lineGap });
+      });
+    }
+  };
+  const educationSection = () => {
+    if (r.education.length) {
+      section("Education");
+      r.education.forEach((ed, i) => {
+        if (i) doc.y += D.itemGap - 3;
+        dated(ed.degree, ed.year, D.role - 0.5);
+        const line = [ed.school, ed.score].filter(Boolean).join("  |  ");
+        if (line) doc.font("R").fontSize(D.body).fillColor(t.soft).text(txt(line), L, doc.y, { width: W });
+      });
+    }
+  };
+  // Students lead with their course, freshers with what they've built; everyone else with work history.
+  const order =
+    r.careerStage === "STUDENT"
+      ? [educationSection, projectsSection, experienceSection]
+      : r.careerStage === "FRESHER"
+        ? [projectsSection, educationSection, experienceSection]
+        : [experienceSection, projectsSection, educationSection];
+  order.forEach((draw) => draw());
 
   if (r.certifications.length) {
     section("Certifications");

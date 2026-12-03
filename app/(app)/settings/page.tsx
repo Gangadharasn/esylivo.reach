@@ -37,6 +37,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             postsPerQuery: user.postsPerQuery,
             jobsOnly: user.jobsOnly,
             autoSearch: user.autoSearch,
+                careerStage: user.careerStage,
+                availableFrom: user.availableFrom,
             jobSources: parseSources(user.jobSources),
             costEstimate: formatCredits(searchCostEstimate(user)),
             credits: formatCredits(user.creditMicros),

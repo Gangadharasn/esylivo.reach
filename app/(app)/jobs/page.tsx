@@ -139,6 +139,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                 postsPerQuery: user.postsPerQuery,
                 jobsOnly: user.jobsOnly,
                 autoSearch: user.autoSearch,
+                careerStage: user.careerStage,
+                availableFrom: user.availableFrom,
                 jobSources: parseSources(user.jobSources),
                 costEstimate: formatCredits(searchCostEstimate(user)),
                 credits: formatCredits(user.creditMicros),

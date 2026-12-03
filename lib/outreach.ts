@@ -91,6 +91,12 @@ export function emailContext(user: User, post: Pick<Post, "authorName" | "jobTit
     currentCtc: profile.currentCtc,
     expectedCtc: profile.expectedCtc,
     noticePeriod: profile.noticePeriod,
+    // Students and freshers: course, college, latest internship and availability.
+    careerStage: profile.careerStage,
+    study: latestStudy(profile),
+    gradYear: profile.education[0]?.year ?? "",
+    internship: profile.experience[0] ? [profile.experience[0].role, profile.experience[0].company].filter(Boolean).join(" at ") : "",
+    availableFrom: profile.availableFrom,
     myName: profile.name,
     myHeadline: profile.headline,
     myPhone: profile.phone,
@@ -98,6 +104,12 @@ export function emailContext(user: User, post: Pick<Post, "authorName" | "jobTit
     myLinkedin: profile.linkedin,
     mySkills: profile.skills,
   };
+}
+
+/** "B.Tech Computer Science at XYZ College" from the first (latest) education entry. */
+function latestStudy(p: Profile) {
+  const ed = p.education[0];
+  return ed ? [ed.degree, ed.school].filter(Boolean).join(" at ") : "";
 }
 
 export function draftEmail(user: User, post: Pick<Post, "authorName" | "jobTitle" | "matchedSkills" | "company" | "source" | "location" | "experience">) {

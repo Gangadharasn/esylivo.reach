@@ -68,6 +68,11 @@ model User {
   // Resume layout id, see lib/resume-templates.ts
   resumeTemplate  String  @default("modern")
 
+  // STUDENT · FRESHER · EXPERIENCED (see lib/career.ts). Existing accounts read as EXPERIENCED.
+  careerStage   String    @default("EXPERIENCED")
+  // Students: when they can start an internship, free text ("May 2027", "Immediately").
+  availableFrom String    @default("")
+
   // Job search preferences. Empty keywords = built from headline and skills.
   jobKeywords   String    @default("")
   jobLocation   String    @default("")

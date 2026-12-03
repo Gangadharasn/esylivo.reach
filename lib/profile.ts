@@ -22,6 +22,9 @@ export type Profile = {
   currentCtc?: string;
   expectedCtc?: string;
   noticePeriod?: string;
+  /** STUDENT · FRESHER · EXPERIENCED (lib/career.ts); missing means EXPERIENCED. */
+  careerStage?: string;
+  availableFrom?: string;
 };
 
 function parseList<T>(json: string): T[] {
@@ -57,6 +60,8 @@ type UserRow = {
   currentCtc: string;
   expectedCtc: string;
   noticePeriod: string;
+  careerStage?: string;
+  availableFrom?: string;
 };
 
 export function toProfile(u: UserRow): Profile {
@@ -78,6 +83,8 @@ export function toProfile(u: UserRow): Profile {
     currentCtc: u.currentCtc,
     expectedCtc: u.expectedCtc,
     noticePeriod: u.noticePeriod,
+    careerStage: u.careerStage ?? "EXPERIENCED",
+    availableFrom: u.availableFrom ?? "",
   };
 }
 

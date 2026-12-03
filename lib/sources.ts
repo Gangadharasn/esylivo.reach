@@ -1,12 +1,21 @@
 // The job sources Esylivo JobHunt searches. Each one knows how to build its Apify actor's
 // input from the user's keywords and how to turn the actor's results into job rows.
 import type { SourcePricing } from "@/lib/pricing";
+import { careerStage } from "@/lib/career";
 import { asList, finishPost, htmlToText, isRecord, parsePosts, POSTED_DAYS, relativeDate, str, toDate, type ParsedPost } from "@/lib/apify";
 
-export const SOURCE_KEYS = ["LINKEDIN", "NAUKRI", "INDEED", "FOUNDIT"] as const;
+export const SOURCE_KEYS = ["LINKEDIN", "NAUKRI", "INDEED", "FOUNDIT", "INTERNSHALA"] as const;
 export type SourceKey = (typeof SOURCE_KEYS)[number];
 
-export type SearchPrefs = { keywords: string[]; location: string; postedLimit: string; perKeyword: number; jobsOnly: boolean };
+export type SearchPrefs = {
+  keywords: string[];
+  location: string;
+  postedLimit: string;
+  perKeyword: number;
+  jobsOnly: boolean;
+  /** STUDENT · FRESHER · EXPERIENCED: Internshala searches internships, fresher jobs or jobs. */
+  stage?: string;
+};
 
 type Source = {
   key: SourceKey;
@@ -51,6 +60,13 @@ export function indeedSearchUrl(keyword: string, location: string, days: number)
 }
 
 const FOUNDIT_DAYS = [1, 3, 7, 15, 30];
+
+/** Internshala searches by role, not by our added level words ("react internship" -> "react"). */
+export function internshalaPosition(keyword: string) {
+  return keyword.replace(/\b(internships?|interns?|freshers?|entry[ -]level)\b/gi, " ").replace(/\s+/g, " ").trim() || keyword.trim();
+}
+
+const INTERNSHALA_LISTING: Record<string, string> = { STUDENT: "internships", FRESHER: "fresher_jobs", EXPERIENCED: "jobs" };
 
 export const SOURCES: Record<SourceKey, Source> = {
   LINKEDIN: {
@@ -220,6 +236,66 @@ export const SOURCES: Record<SourceKey, Source> = {
               experience,
               salary,
               postedAt: days !== null ? new Date(Date.now() - days * 86_400_000) : relativeDate(raw.posted_date_text),
+            },
+            skills,
+            `${content}\n${skillList.join(", ")}`,
+          ),
+        ];
+      }),
+  },
+
+  INTERNSHALA: {
+    key: "INTERNSHALA",
+    label: "Internshala",
+    actor: "crawloop~internshala-scraper",
+    badge: "bg-[#008bdc]/10 text-[#008bdc] ring-[#008bdc]/20",
+    // ~$0.0012 per listing (free tier) + a tiny start fee; compute with detail pages ~ $0.02/run.
+    pricing: { perResult: 0.0012, perRun: 0.02 },
+    // The actor takes one role per run; the app runs one per keyword anyway (lib/search-cache.ts).
+    input: (p) => ({
+      listingType: INTERNSHALA_LISTING[careerStage(p.stage)],
+      position: internshalaPosition(p.keywords[0] ?? ""),
+      ...(p.location.trim() ? { location: p.location.trim() } : {}),
+      maxItems: p.perKeyword,
+      maxPages: Math.max(1, Math.ceil(p.perKeyword / 20)),
+      // Full descriptions, so match scores and the tailored resume use the real job text.
+      includeDetails: true,
+    }),
+    parse: (items, skills) =>
+      asList(items).flatMap((raw) => {
+        if (!isRecord(raw)) return [];
+        const id = str(raw.listingId);
+        const title = str(raw.title);
+        if (!id || !title) return [];
+        const url = str(raw.url);
+        const company = str(raw.employer);
+        const location = str(raw.location);
+        const skillList = Array.isArray(raw.skills) ? raw.skills.map(str).filter(Boolean) : [];
+        const isInternship = str(raw.listingType) === "internship";
+        // Internships: stipend and length ("₹10,000 /month · 3 Months"); jobs: salary.
+        const salary = [str(raw.compensationText), isInternship ? str(raw.durationText) : ""].filter(Boolean).join(" · ");
+        const experience = isInternship ? "" : str(raw.experienceText);
+        const description = htmlToText(raw.description);
+        const content =
+          description || [title, company, skillList.length ? `Skills: ${skillList.join(", ")}` : ""].filter(Boolean).join("\n");
+        const days = typeof raw.postedDaysAgo === "number" ? raw.postedDaysAgo : null;
+        return [
+          finishPost(
+            {
+              source: "INTERNSHALA",
+              externalId: `internshala:${id}`,
+              url,
+              applyUrl: url,
+              content,
+              jobTitle: title,
+              authorName: company,
+              authorHeadline: [location, isInternship ? "Internship" : experience].filter(Boolean).join(" · "),
+              authorAvatar: str(raw.employerLogoUrl),
+              company,
+              location,
+              experience,
+              salary,
+              postedAt: days !== null ? new Date(Date.now() - days * 86_400_000) : relativeDate(raw.postedText),
             },
             skills,
             `${content}\n${skillList.join(", ")}`,
