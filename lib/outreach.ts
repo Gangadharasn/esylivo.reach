@@ -5,12 +5,15 @@ import nodemailer from "nodemailer";
 import { isAdmin } from "@/lib/admin";
 import { aiEmail, aiEnabled, aiSummary } from "@/lib/ai";
 import { decrypt } from "@/lib/crypto";
+import { sendEmail } from "@/lib/email";
 import { GmailError, sendWithGmail, type MailInput } from "@/lib/google";
 import { prisma } from "@/lib/prisma";
 import { toProfile, type Profile } from "@/lib/profile";
 import { resumeFileName, resumePdf } from "@/lib/resume-pdf";
+import { sourceLabel } from "@/lib/sources";
 import { tailorResume } from "@/lib/tailor";
 import { DEFAULT_BODY, DEFAULT_SUBJECT, profilePoints, renderEmail } from "@/lib/templates";
+import { appUrl } from "@/lib/utils";
 
 type User = NonNullable<Awaited<ReturnType<typeof prisma.user.findUnique>>>;
 type Post = NonNullable<Awaited<ReturnType<typeof prisma.jobPost.findUnique>>>;
@@ -225,17 +228,62 @@ export async function autoSend(user: User, postIds?: string[]) {
     orderBy: { matchScore: "desc" },
     take: 100,
   });
-  let sent = 0;
+  const applied: Post[] = [];
   for (const post of posts) {
     if ((await sentToday(user.id)) >= user.dailyLimit) break;
     const result = await sendApplication(user, post, { auto: true });
     if (result.ok) {
-      sent++;
+      applied.push(post);
     } else if (result.error.startsWith("You already emailed")) {
       await prisma.jobPost.update({ where: { id: post.id }, data: { status: "SKIPPED" } });
     } else if (!result.error.startsWith("Email failed")) {
       break; // login, connection or limit problems will fail for every post
     }
   }
-  return sent;
+  // Tell the user what was applied to on their behalf (they're often not in the app).
+  if (applied.length) await sendAutoApplyDigest(user, applied).catch((err) => console.error("[auto-apply] digest failed for", user.id, err));
+  return applied.length;
+}
+
+/** Plain-text "I applied to these jobs for you" email, one numbered entry per job. */
+export function autoApplyDigest(user: Pick<User, "name">, posts: Pick<Post, "jobTitle" | "company" | "authorName" | "location" | "matchScore" | "emails" | "source" | "url" | "applyUrl">[]) {
+  const n = posts.length;
+  const first = user.name.split(" ")[0] || "there";
+  const titleOf = (p: (typeof posts)[number]) => p.jobTitle || "Job";
+  const companyOf = (p: (typeof posts)[number]) => p.company || (p.source !== "LINKEDIN" ? p.authorName : "") || "";
+  const headline = posts
+    .slice(0, 2)
+    .map((p) => [titleOf(p), companyOf(p)].filter(Boolean).join(" at "))
+    .join(", ");
+  const subject = `Applied to ${n} job${n === 1 ? "" : "s"} for you: ${headline}${n > 2 ? ` and ${n - 2} more` : ""}`;
+  const list = posts
+    .map((p, i) => {
+      const where = [companyOf(p), p.location].filter(Boolean).join(", ");
+      const facts = [`Match ${p.matchScore}%`, `Sent to ${p.emails.split(",")[0]}`, `Found on ${sourceLabel(p.source)}`];
+      const link = p.applyUrl || p.url;
+      return [`${i + 1}. ${titleOf(p)}${where ? `, ${where}` : ""}`, `   ${facts.join(" · ")}`, link ? `   ${link}` : ""].filter(Boolean).join("\n");
+    })
+    .join("\n\n");
+  const text = [
+    `Hi ${first},`,
+    "",
+    `Auto-apply found new jobs that match your profile and applied to ${n} of them for you. Each recruiter got a short email with your resume tailored to that job:`,
+    "",
+    list,
+    "",
+    "Recruiters reply straight to your inbox. Watch for their replies over the next few days.",
+    "",
+    `See every application: ${appUrl("/applications")}`,
+    `Change auto-apply settings: ${appUrl("/settings#autopilot")}`,
+    "",
+    "Esylivo",
+  ].join("\n");
+  return { subject, text };
+}
+
+async function sendAutoApplyDigest(user: User, posts: Post[]) {
+  const { subject, text } = autoApplyDigest(user, posts);
+  // The app's own mailer when configured; otherwise the user's connected mailbox, sent to themselves.
+  if (process.env.SMTP_HOST) await sendEmail(user.email, subject, text);
+  else await deliver(user, { to: user.email, subject, text });
 }

@@ -47,8 +47,9 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const minScore = Math.max(0, Math.min(100, Number(params.min) || 0));
   const query = (params.q ?? "").trim();
 
-  const statusWhere =
-    status === "skipped" ? { status: "SKIPPED" } : status === "saved" ? { saved: true } : { status: { in: ["NEW", "FAILED"] } };
+  // Jobs already applied to (emailed or applied on the site) never show here; they're on Applications.
+  const savedWhere = { saved: true, status: { notIn: ["SENT", "APPLIED"] } };
+  const statusWhere = status === "skipped" ? { status: "SKIPPED" } : status === "saved" ? savedWhere : { status: { in: ["NEW", "FAILED"] } };
   const hasEmail = { emails: { not: "" } };
   const hasPhone = { phones: { not: "" } };
   const contactWhere =
@@ -74,9 +75,15 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     },
     orderBy: [{ matchScore: "desc" }, { postedAt: "desc" }],
     take: 300,
+    // Only what the cards show: no recruiter-facing fields, and the description is cut below.
+    select: {
+      id: true, source: true, url: true, applyUrl: true, company: true, location: true, experience: true, salary: true,
+      content: true, authorName: true, authorHeadline: true, authorUrl: true, authorAvatar: true, postedAt: true,
+      jobTitle: true, emails: true, phones: true, matchedSkills: true, matchScore: true, status: true, saved: true,
+    },
     }),
     prisma.jobPost.count({ where: { userId: user.id, status: { in: ["NEW", "FAILED"] } } }),
-    prisma.jobPost.count({ where: { userId: user.id, saved: true } }),
+    prisma.jobPost.count({ where: { userId: user.id, ...savedWhere } }),
     prisma.jobPost.count({ where: { userId: user.id, status: "SKIPPED" } }),
   ]);
   const counts: Record<string, number> = { new: toApply, saved: savedCount, skipped: skippedCount };
@@ -202,7 +209,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
             location: p.location,
             experience: p.experience,
             salary: p.salary,
-            content: p.content,
+            // Cards show three lines; sending whole descriptions made this page over a megabyte.
+            content: p.content.slice(0, 700),
             authorName: p.authorName,
             authorHeadline: p.authorHeadline,
             authorUrl: p.authorUrl,

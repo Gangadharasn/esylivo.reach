@@ -80,6 +80,8 @@ export function CompanyLogo({
           width={size}
           height={size}
           referrerPolicy="no-referrer"
+          loading="lazy"
+          decoding="async"
           className="size-full object-contain p-1.5"
           onError={() => setIndex((i) => i + 1)}
         />
